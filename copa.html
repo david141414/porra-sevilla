@@ -65,7 +65,7 @@
 
         .container { max-width: 600px; margin: 16px auto; padding: 0 12px; }
 
-        .match-selector-card {
+       .match-selector-card {
             background: var(--card-bg);
             border-radius: 12px;
             padding: 12px;
@@ -74,6 +74,8 @@
             display: flex;
             gap: 8px;
             align-items: center;
+            width: 100%;
+            max-width: 100%;
         }
         select, input[type="text"], input[type="number"], input[type="datetime-local"] {
             border: 1px solid var(--border);
@@ -83,7 +85,19 @@
             background: #fff;
             color: var(--text-main);
         }
-        select { flex: 1; font-weight: 600; }
+        select {
+            flex: 1 1 auto;
+            min-width: 0;
+            width: 100%;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .match-selector-card .btn {
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
 
         .btn {
             border: none;
