@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Porra Express Copa del Rey - Peña Detrás del Gol Norte</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --sevilla-red: #D4001A;
+            --sevilla-dark: #9E0013;
+            --gold: #D4AF37;
+            --bg-gray: #F4F5F7;
+            --card-bg: #FFFFFF;
+            --text-main: #1F2937;
+            --text-muted: #6B7280;
+            --border: #E5E7EB;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg-gray); color: var(--text-main); padding-bottom: 40px; }
+
+        /* Cabecera estilo Peña */
+        header {
+            background: linear-gradient(135deg, var(--sevilla-red), var(--sevilla-dark));
+            color: white;
+            padding: 18px 16px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            position: relative;
+        }
+        header h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+        header p { font-size: 0.85rem; opacity: 0.9; margin-top: 4px; }
+        .sync-bar {
+            background: #fff;
+            padding: 6px 16px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10B981; margin-right: 5px; }
+        .status-dot.local { background: #F59E0B; }
+
+        .container { max-width: 600px; margin: 16px auto; padding: 0 12px; }
+
+        /* Selector de Partido */
+        .match-selector-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        select, input[type="text"], input[type="number"] {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.95rem;
+            background: #fff;
+        }
+        select { flex: 1; font-weight: 600; color: var(--text-main); }
+
+        .btn {
+            border: none;
+            border-radius: 8px;
+            padding: 9px 14px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background: var(--sevilla-red); color: white; }
+        .btn-gold { background: var(--gold); color: #111; }
+        .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-danger { background: #FEE2E2; color: #B91C1C; }
+        .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+        /* Tarjeta Marcador del Partido */
+        .scoreboard-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            padding: 18px 14px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            border-top: 4px solid var(--sevilla-red);
+            text-align: center;
+        }
+        .round-badge {
+            display: inline-block;
+            background: #FEF2F2;
+            color: var(--sevilla-red);
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        .teams-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .team { flex: 1; font-weight: 800; font-size: 1.05rem; line-height: 1.2; }
+        .score-inputs { display: flex; align-items: center; gap: 6px; }
+        .score-inputs input {
+            width: 52px;
+            height: 48px;
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: 800;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+        }
+        .score-inputs input:focus { border-color: var(--sevilla-red); outline: none; }
+
+        /* Pestañas */
+        .tabs {
+            display: flex;
+            background: #E5E7EB;
+            border-radius: 10px;
+            padding: 4px;
+            margin-bottom: 14px;
+        }
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-muted);
+        }
+        .tab.active { background: #fff; color: var(--sevilla-red); box-shadow: 0 2px 4px rgba(0,0,0,0.08); }
+
+        /* Tabla de Pronósticos */
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            text-align: left;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            padding: 8px 6px;
+            border-bottom: 2px solid var(--border);
+        }
+        td { padding: 10px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        .player-name { font-weight: 700; font-size: 0.95rem; }
+        .pred-inputs { display: flex; align-items: center; gap: 4px; justify-content: center; }
+        .pred-inputs input {
+            width: 42px;
+            height: 36px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 2px;
+        }
+        .pts-badge {
+            display: inline-block;
+            min-width: 32px;
+            text-align: center;
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            background: #F3F4F6;
+            color: #374151;
+        }
+        .pts-6 { background: #DCFCE7; color: #15803D; border: 1px solid #86EFAC; }
+        .pts-3 { background: #FEF3C7; color: #B45309; }
+        .pts-1 { background: #E0F2FE; color: #0369A1; }
+
+        /* Modal Emergente Ganador y Nuevo Partido */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.65);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1000;
+            backdrop-filter: blur(3px);
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: #fff;
+            border-radius: 18px;
+            max-width: 420px;
+            width: 100%;
+            padding: 24px 20px;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .trophy-icon { font-size: 3.5rem; margin-bottom: 8px; }
+        .winner-names {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--sevilla-red);
+            margin: 8px 0;
+            text-transform: uppercase;
+        }
+        .funny-quote {
+            background: #FEF2F2;
+            border-left: 4px solid var(--sevilla-red);
+            padding: 10px 12px;
+            font-style: italic;
+            font-size: 0.9rem;
+            color: #374151;
+            margin: 14px 0;
+            border-radius: 0 8px 8px 0;
+            text-align: left;
+        }
+        .form-group { text-align: left; margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; color: var(--text-muted); }
+        .form-group input { width: 100%; }
+        .rules-box {
+            margin-top: 14px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            background: #F9FAFB;
+            padding: 10px;
+            border-radius: 8px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🏆 Porra Express Copa del Rey</h1>
+    <p>Peña Detrás del Gol Norte • Partido Único</p>
+</header>
+
+<div class="sync-bar">
+    <div><span id="statusDot" class="status-dot"></span><span id="syncText">Conectando...</span></div>
+    <button class="btn btn-outline btn-sm" onclick="loadData()">🔄 Actualizar</button>
+</div>
+
+<div class="container">
+    <!-- Selector de Partido y Creación -->
+    <div class="match-selector-card">
+        <select id="matchSelect" onchange="changeMatch()"></select>
+        <button class="btn btn-primary btn-sm" onclick="openNewMatchModal()">+ Partido</button>
+    </div>
+
+    <!-- Marcador Oficial del Partido -->
+    <div class="scoreboard-card">
+        <div class="round-badge" id="roundLabel">COPA DEL REY</div>
+        <div class="teams-row">
+            <div class="team" id="homeTeamLabel">FC CARTAGENA</div>
+            <div class="score-inputs">
+                <input type="number" id="realHome" min="0" max="20" placeholder="-" onchange="saveAll()">
+                <span style="font-weight:900; font-size:1.2rem;">:</span>
+                <input type="number" id="realAway" min="0" max="20" placeholder="-" onchange="saveAll()">
+            </div>
+            <div class="team" id="awayTeamLabel">SEVILLA FC</div>
+        </div>
+        <div style="margin-top: 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+            <button class="btn btn-gold" onclick="announceWinner()">🎉 ¡Calcular Ganador!</button>
+            <button class="btn btn-outline btn-sm" onclick="shareWhatsApp()">📲 Compartir WhatsApp</button>
+        </div>
+    </div>
+
+    <!-- Pestañas -->
+    <div class="tabs">
+        <div class="tab active" id="tabPreds" onclick="switchTab('preds')">✍️ Pronósticos y Puntos</div>
+        <div class="tab" id="tabConfig" onclick="switchTab('config')">⚙️ Socios y Gestión</div>
+    </div>
+
+    <!-- Vista Pronósticos -->
+    <div id="viewPreds" class="card">
+        <table>
+            <thead>
+                <tr>
+                    <th>Socio</th>
+                    <th style="text-align:center;">Pronóstico</th>
+                    <th style="text-align:center;">Puntos</th>
+                </tr>
+            </thead>
+            <tbody id="predictionsBody"></tbody>
+        </table>
+        <div class="rules-box">
+            <strong>Sistema de puntuación (90 min):</strong><br>
+            🎯 <strong>5 pts:</strong> Resultado exacto &nbsp;|&nbsp;
+            ⚖️ <strong>3 pts:</strong> Ganador/Empate + diferencia de goles &nbsp;|&nbsp;
+            ✅ <strong>1 pt:</strong> Solo signo (1X2)
+        </div>
+    </div>
+
+    <!-- Vista Configuración de Socios y Partidos -->
+    <div id="viewConfig" class="card" style="display:none;">
+        <h3 style="font-size:1rem; margin-bottom:10px;">👥 Participantes de la Peña</h3>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <input type="text" id="newMemberName" placeholder="Nombre nuevo socio..." style="flex:1; text-transform:uppercase;">
+            <button class="btn btn-primary" onclick="addMember()">Añadir</button>
+        </div>
+        <div id="membersList" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:20px;"></div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+        <h3 style="font-size:1rem; margin-bottom:8px;">🗑️ Gestión del Partido Actual</h3>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+            Puedes eliminar este partido si ya pasó y quieres limpiar la lista, o conservarlo en el historial.
+        </p>
+        <button class="btn btn-danger btn-sm" onclick="deleteCurrentMatch()">Eliminar partido seleccionado</button>
+    </div>
+</div>
+
+<!-- Modal Mensaje Emergente Divertido del Ganador -->
+<div class="modal-overlay" id="winnerModal">
+    <div class="modal-box">
+        <div class="trophy-icon">🏆</div>
+        <div style="font-size:0.85rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">¡Tenemos Campeón de la Tarde!</div>
+        <div class="winner-names" id="modalWinnerName">ANTONIO</div>
+        <div id="modalWinnerScore" style="font-weight:700; font-size:1rem; color:#111;">Con 5 puntos</div>
+        <div class="funny-quote" id="modalFunnyQuote"></div>
+        <div style="display:flex; gap:8px; justify-content:center; margin-top:16px;">
+            <button class="btn btn-primary" onclick="shareWhatsApp()">📲 Presumir en WhatsApp</button>
+            <button class="btn btn-outline" onclick="closeModal('winnerModal')">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nuevo Partido -->
+<div class="modal-overlay" id="newMatchModal">
+    <div class="modal-box">
+        <h3 style="margin-bottom:14px;">⚽ Nuevo Partido de Copa</h3>
+        <div class="form-group">
+            <label>Ronda / Eliminatoria</label>
+            <input type="text" id="newRound" placeholder="Ej: Dieciseisavos de Final" value="Copa del Rey">
+        </div>
+        <div class="form-group">
+            <label>Equipo Local</label>
+            <input type="text" id="newHome" placeholder="Ej: FC Cartagena">
+        </div>
+        <div class="form-group">
+            <label>Equipo Visitante</label>
+            <input type="text" id="newAway" placeholder="Ej: Sevilla FC" value="SEVILLA FC">
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
+            <button class="btn btn-outline" onclick="closeModal('newMatchModal')">Cancelar</button>
+            <button class="btn btn-primary" onclick="createNewMatch()">Crear Partido</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // CONFIGURACIÓN SUPABASE (Opcional - Misma tabla que tu liga con id = 2)
+    // Pega tu clave anon pública de Supabase aquí abajo para sincronizar en la nube:
+    const SUPABASE_URL = 'https://ihclmujluncxhamwitke.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ZXIHIzVBFmjgdwxS-6zOaA_djTCpQh6'; 
+    const RECORD_ID = 2; // Usa el ID 2 para no tocar nunca el ID 1 de la Liga
+    // ==========================================
+
+    let supabaseClient = null;
+    if (SUPABASE_KEY && SUPABASE_KEY !== 'sb_publishable_ZXIHIzVBFmjgdwxS-6zOaA_djTCpQh6') {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+
+    // Lista oficial extraída de tu web (Peña Detrás del Gol Norte)
+    const DEFAULT_MEMBERS = [
+        "ANTONIO", "JUANMA", "MIGUEL", "DAVID", "QUINO", "JULIAN",
+        "PABLO", "RAFAEL", "JOAQUIN", "CONCHA", "JOSE LUIS", "MARIOLA"
+    ];
+
+    let appData = {
+        members: [...DEFAULT_MEMBERS],
+        activeMatchId: 'cartagena-sevilla',
+        matches: [
+            {
+                id: 'cartagena-sevilla',
+                round: 'COPA DEL REY',
+                home: 'FC CARTAGENA',
+                away: 'SEVILLA FC',
+                realHome: '',
+                realAway: '',
+                predictions: {}
+            }
+        ]
+    };
+
+    const FUNNY_QUOTES = [
+        "¡Vaya visionario! Ni Monchi en sus mejores tardes ficha con tanto ojo. ¡La primera ronda de cervezas corre de cuenta de los que han puesto un cero!",
+        "¡Bola de cristal pura en Nervión! Sabe más de fútbol que el cuerpo técnico entero. ¡A celebrarlo por todo lo alto!",
+        "¡Pleno al quince! El resto de la peña estaba viendo otro partido distinto. ¡Hoy invita el que menos puntos haya sacado!",
+        "¡Espectacular lectura del partido! Ya puedes ir pidiendo el carnet de entrenador nacional en la Federación."
+    ];
+
+    async function loadData() {
+        updateStatus(false, 'Cargando...');
+        if (supabaseClient) {
+            try {
+                const { data, error } = await supabaseClient
+                    .from('estado_porra')
+                    .select('json_data')
+                    .eq('id', RECORD_ID)
+                    .single();
+
+                if (data && data.json_data) {
+                    appData = data.json_data;
+                    localStorage.setItem('porra_copa_backup', JSON.stringify(appData));
+                    updateStatus(true, 'Sincronizado en la nube');
+                    renderAll();
+                    return;
+                } else if (error && error.code === 'PGRST116') {
+                    // Si no existe el id 2 aún, lo creamos con los datos iniciales
+                    await saveAll();
+                    return;
+                }
+            } catch (e) {
+                console.warn('Error cargando Supabase, usando copia local:', e);
+            }
+        }
+        // Respaldo local
+        const local = localStorage.getItem('porra_copa_backup');
+        if (local) appData = JSON.parse(local);
+        updateStatus(false, supabaseClient ? 'Modo sin conexión' : 'Modo Local (Sin clave Supabase)');
+        renderAll();
+    }
+
+    async function saveAll() {
+        const match = getActiveMatch();
+        if (match) {
+            match.realHome = document.getElementById('realHome').value;
+            match.realAway = document.getElementById('realAway').value;
+        }
+        localStorage.setItem('porra_copa_backup', JSON.stringify(appData));
+        renderAll();
+
+        if (supabaseClient) {
+            updateStatus(true, 'Guardando...');
+            const { error } = await supabaseClient
+                .from('estado_porra')
+                .upsert({ id: RECORD_ID, json_data: appData });
+            if (!error) {
+                updateStatus(true, 'Guardado y sincronizado');
+            } else {
+                updateStatus(false, 'Error al guardar en nube');
+            }
+        }
+    }
+
+    function updateStatus(online, text) {
+        const dot = document.getElementById('statusDot');
+        dot.className = online ? 'status-dot' : 'status-dot local';
+        document.getElementById('syncText').textContent = text;
+    }
+
+    function getActiveMatch() {
+        return appData.matches.find(m => m.id === appData.activeMatchId) || appData.matches[0];
+    }
+
+    function calculatePoints(predH, predA, realH, realA) {
+        if (predH === '' || predA === '' || predH === undefined || predA === undefined) return null;
+        if (realH === '' || realA === '' || realH === undefined || realA === undefined) return null;
+
+        const pH = parseInt(predH, 10);
+        const pA = parseInt(predA, 10);
+        const rH = parseInt(realH, 10);
+        const rA = parseInt(realA, 10);
+
+        if (isNaN(pH) || isNaN(pA) || isNaN(rH) || isNaN(rA)) return null;
+
+        // 5 puntos: Exacto
+        if (pH === rH && pA === rA) return 5;
+
+        const pSign = Math.sign(pH - pA);
+        const rSign = Math.sign(rH - rA);
+
+        // 3 puntos: Mismo signo y misma diferencia de goles
+        if (pSign === rSign && (pH - pA) === (rH - rA)) return 3;
+
+        // 1 punto: Solo signo (1X2)
+        if (pSign === rSign) return 1;
+
+        return 0;
+    }
+
+    function renderAll() {
+        const match = getActiveMatch();
+        if (!match) return;
+
+        // Selector de partidos
+        const select = document.getElementById('matchSelect');
+        select.innerHTML = appData.matches.map(m => 
+            `<option value="${m.id}" ${m.id === match.id ? 'selected' : ''}>${m.home} vs ${m.away} (${m.round})</option>`
+        ).join('');
+
+        // Cabecera partido
+        document.getElementById('roundLabel').textContent = match.round;
+        document.getElementById('homeTeamLabel').textContent = match.home;
+        document.getElementById('awayTeamLabel').textContent = match.away;
+        document.getElementById('realHome').value = match.realHome;
+        document.getElementById('realAway').value = match.realAway;
+
+        // Tabla de pronósticos
+        const tbody = document.getElementById('predictionsBody');
+        tbody.innerHTML = appData.members.map(member => {
+            const pred = match.predictions[member] || { h: '', a: '' };
+            const pts = calculatePoints(pred.h, pred.a, match.realHome, match.realAway);
+            
+            let ptsHtml = '<span class="pts-badge">-</span>';
+            if (pts !== null) {
+                const cls = pts === 5 ? 'pts-6' : (pts === 3 ? 'pts-3' : (pts === 1 ? 'pts-1' : ''));
+                ptsHtml = `<span class="pts-badge ${cls}">${pts} pts</span>`;
+            }
+
+            return `
+                <tr>
+                    <td class="player-name">${member}</td>
+                    <td>
+                        <div class="pred-inputs">
+                            <input type="number" min="0" max="20" value="${pred.h}" placeholder="-"
+                                onchange="updatePrediction('${member}', 'h', this.value)">
+                            <span>-</span>
+                            <input type="number" min="0" max="20" value="${pred.a}" placeholder="-"
+                                onchange="updatePrediction('${member}', 'a', this.value)">
+                        </div>
+                    </td>
+                    <td style="text-align:center;">${ptsHtml}</td>
+                </tr>
+            `;
+        }).join('');
+
+        // Lista de socios en configuración
+        const membersDiv = document.getElementById('membersList');
+        membersDiv.innerHTML = appData.members.map(m => `
+            <span style="background:#F3F4F6; padding:5px 10px; border-radius:20px; font-size:0.8rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+                ${m} <span style="color:#EF4444; cursor:pointer;" onclick="removeMember('${m}')">✕</span>
+            </span>
+        `).join('');
+    }
+
+    function updatePrediction(member, side, val) {
+        const match = getActiveMatch();
+        if (!match.predictions[member]) match.predictions[member] = { h: '', a: '' };
+        match.predictions[member][side] = val;
+        saveAll();
+    }
+
+    function announceWinner() {
+        const match = getActiveMatch();
+        if (match.realHome === '' || match.realAway === '') {
+            alert('⚠️ Introduce primero el resultado final del partido arriba para calcular quién ha ganado.');
+            return;
+        }
+
+        let maxPts = -1;
+        let winners = [];
+
+        appData.members.forEach(member => {
+            const pred = match.predictions[member];
+            if (pred && pred.h !== '' && pred.a !== '') {
+                const pts = calculatePoints(pred.h, pred.a, match.realHome, match.realAway);
+                if (pts > maxPts) {
+                    maxPts = pts;
+                    winners = [member];
+                } else if (pts === maxPts && pts > 0) {
+                    winners.push(member);
+                }
+            }
+        });
+
+        const winnerEl = document.getElementById('modalWinnerName');
+        const scoreEl = document.getElementById('modalWinnerScore');
+        const quoteEl = document.getElementById('modalFunnyQuote');
+
+        if (maxPts <= 0 || winners.length === 0) {
+            winnerEl.textContent = "¡NADIE ACERTÓ!";
+            scoreEl.textContent = "0 puntos para toda la peña 😅";
+            quoteEl.textContent = "“Vaya desastre colectivo... Hoy pagáis todos una ronda en el bar para ahogar las penas.”";
+        } else {
+            winnerEl.textContent = winners.join(' y ');
+            scoreEl.textContent = `Campeón con ${maxPts} ${maxPts === 1 ? 'punto' : 'puntos'} (${match.home} ${match.realHome}-${match.realAway} ${match.away})`;
+            quoteEl.textContent = `“${FUNNY_QUOTES[Math.floor(Math.random() * FUNNY_QUOTES.length)]}”`;
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        }
+
+        document.getElementById('winnerModal').classList.add('show');
+    }
+
+    function shareWhatsApp() {
+        const match = getActiveMatch();
+        let text = `🏆 *PORRA EXPRESS COPA DEL REY*\n⚽ *${match.home} vs ${match.away}*\n`;
+        if (match.realHome !== '' && match.realAway !== '') {
+            text += `📊 Resultado Final: *${match.realHome} - ${match.realAway}*\n\n`;
+        } else {
+            text += `⏳ Partido pendiente de resultado\n\n`;
+        }
+
+        appData.members.forEach(m => {
+            const p = match.predictions[m];
+            if (p && p.h !== '' && p.a !== '') {
+                const pts = calculatePoints(p.h, p.a, match.realHome, match.realAway);
+                const ptsStr = pts !== null ? ` ➡️ *${pts} pts*` : '';
+                text += `• ${m}: *${p.h}-${p.a}*${ptsStr}\n`;
+            }
+        });
+
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function switchTab(tab) {
+        document.getElementById('tabPreds').classList.toggle('active', tab === 'preds');
+        document.getElementById('tabConfig').classList.toggle('active', tab === 'config');
+        document.getElementById('viewPreds').style.display = tab === 'preds' ? 'block' : 'none';
+        document.getElementById('viewConfig').style.display = tab === 'config' ? 'block' : 'none';
+    }
+
+    function changeMatch() {
+        appData.activeMatchId = document.getElementById('matchSelect').value;
+        saveAll();
+    }
+
+    function openNewMatchModal() {
+        document.getElementById('newMatchModal').classList.add('show');
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('show');
+    }
+
+    function createNewMatch() {
+        const round = document.getElementById('newRound').value.trim() || 'COPA DEL REY';
+        const home = document.getElementById('newHome').value.trim().toUpperCase();
+        const away = document.getElementById('newAway').value.trim().toUpperCase();
+
+        if (!home || !away) {
+            alert('Por favor, escribe el nombre de ambos equipos.');
+            return;
+        }
+
+        const newId = 'match-' + Date.now();
+        appData.matches.unshift({
+            id: newId,
+            round,
+            home,
+            away,
+            realHome: '',
+            realAway: '',
+            predictions: {}
+        });
+        appData.activeMatchId = newId;
+        closeModal('newMatchModal');
+        saveAll();
+    }
+
+    function deleteCurrentMatch() {
+        if (appData.matches.length <= 1) {
+            alert('Debe haber al menos un partido en la lista. Crea primero el nuevo partido antes de borrar este.');
+            return;
+        }
+        if (confirm('¿Seguro que quieres borrar este partido de la lista?')) {
+            appData.matches = appData.matches.filter(m => m.id !== appData.activeMatchId);
+            appData.activeMatchId = appData.matches[0].id;
+            saveAll();
+        }
+    }
+
+    function addMember() {
+        const input = document.getElementById('newMemberName');
+        const name = input.value.trim().toUpperCase();
+        if (!name) return;
+        if (!appData.members.includes(name)) {
+            appData.members.push(name);
+            input.value = '';
+            saveAll();
+        }
+    }
+
+    function removeMember(name) {
+        if (confirm(`¿Dar de baja a ${name} de la porra de Copa?`)) {
+            appData.members = appData.members.filter(m => m !== name);
+            saveAll();
+        }
+    }
+
+    // Iniciar
+    loadData();
+</script>
+</body>
+</html>
