@@ -326,7 +326,7 @@ async function cargarDatosSupabase() {
             .single();
 
         if (error) throw error;
-        async function cargarDatosSupabasePublic() {
+
         if (data && data.json_data) {
             let parsed = typeof data.json_data === 'string' ? JSON.parse(data.json_data) : data.json_data;
             if (parsed && parsed.participants) {
