@@ -686,8 +686,11 @@
         if (!match) return false;
         if (match.kickoffAt) {
             const kickoffMs = Date.parse(match.kickoffAt);
-            if (!isNaN(kickoffMs) && Date.now() >= kickoffMs && !match.manualOverride) {
-                return true;
+            if (!isNaN(kickoffMs)) {
+                if (match.manualOverride) {
+                    return Boolean(match.locked);
+                }
+                return Date.now() >= kickoffMs;
             }
         }
         return Boolean(match.locked);
@@ -703,12 +706,19 @@
         saveAll(true);
     }
 
-    function updateCurrentKickoff(val) {
+   function updateCurrentKickoff(val) {
         const match = getActiveMatch();
         if (!match) return;
         match.kickoffAt = val || '';
         match.manualOverride = false;
-        applyAutoLock(match);
+
+        const kickoffMs = match.kickoffAt ? Date.parse(match.kickoffAt) : NaN;
+        if (!isNaN(kickoffMs)) {
+            match.locked = Date.now() >= kickoffMs;
+        } else {
+            match.locked = false;
+        }
+
         saveAll(true);
     }
 
@@ -717,6 +727,7 @@
         if (!match) return;
         match.kickoffAt = '';
         match.manualOverride = false;
+        match.locked = false;
         saveAll(true);
     }
 
