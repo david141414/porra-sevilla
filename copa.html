@@ -413,36 +413,44 @@
         "¡Espectacular lectura del partido! Ya puedes ir pidiendo el carnet de entrenador nacional en la Federación."
     ];
 
-    async function loadData() {
-        updateStatus(false, 'Cargando...');
-        if (supabaseClient) {
-            try {
-                const { data, error } = await supabaseClient
-                    .from('estado_porra')
-                    .select('json_data')
-                    .eq('id', RECORD_ID)
-                    .single();
-
-                if (data && data.json_data) {
-                    appData = data.json_data;
-                    localStorage.setItem('porra_copa_backup', JSON.stringify(appData));
-                    updateStatus(true, 'Sincronizado en la nube');
-                    renderAll();
-                    return;
-                } else if (error && error.code === 'PGRST116') {
-                    // Si no existe el id 2 aún, lo creamos con los datos iniciales
-                    await saveAll();
-                    return;
-                }
-            } catch (e) {
-                console.warn('Error cargando Supabase, usando copia local:', e);
-            }
+async function loadData() {
+        updateStatus(false, 'Conectando con Supabase...');
+        if (!supabaseClient) {
+            updateStatus(false, 'Falta configurar SUPABASE_KEY');
+            renderAll();
+            return;
         }
-        // Respaldo local
-        const local = localStorage.getItem('porra_copa_backup');
-        if (local) appData = JSON.parse(local);
-        updateStatus(false, supabaseClient ? 'Modo sin conexión' : 'Modo Local (Sin clave Supabase)');
-        renderAll();
+
+        try {
+            const { data, error } = await supabaseClient
+                .from('estado_porra')
+                .select('json_data')
+                .eq('id', RECORD_ID)
+                .maybeSingle();
+
+            if (error) {
+                console.error('Error Supabase:', error);
+                updateStatus(false, 'Error Supabase: ' + error.message);
+                const local = localStorage.getItem('porra_copa_backup');
+                if (local) appData = JSON.parse(local);
+                renderAll();
+                return;
+            }
+
+            if (data && data.json_data) {
+                appData = data.json_data;
+                localStorage.setItem('porra_copa_backup', JSON.stringify(appData));
+                updateStatus(true, 'Sincronizado en la nube');
+                renderAll();
+            } else {
+                // Si aún no existe el id = 2, lo guardamos por primera vez
+                await saveAll();
+            }
+        } catch (e) {
+            console.error('Fallo de red:', e);
+            updateStatus(false, 'Error de conexión');
+            renderAll();
+        }
     }
 
     async function saveAll() {
