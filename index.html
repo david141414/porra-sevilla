@@ -167,8 +167,30 @@
         .badge-10 { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
 
         .section-title { font-size: 16px; color: var(--primary); margin: 20px 0 10px 0; font-weight: bold; border-bottom: 2px solid var(--primary); padding-bottom: 4px; }
-        .add-participant-box { background: #f1f3f5; padding: 12px 15px; border-radius: 6px; margin-bottom: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .add-participant-box { background: #f1f3f5; padding: 12px 15px; border-radius: 6px; margin-bottom: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
         .add-participant-box input[type="text"] { padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; text-transform: uppercase; }
+        .participant-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f1f3f5;
+            border: 1px solid #ddd;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .participant-chip button {
+            background: transparent;
+            border: none;
+            color: var(--primary);
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0 2px;
+            font-size: 13px;
+            line-height: 1;
+        }
+        .participant-chip button:hover { color: #000; }
         .table-responsive { width: 100%; overflow-x: auto; margin-bottom: 20px; }
         table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
         th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: center; }
@@ -290,11 +312,12 @@
         </div>
 
         <div class="admin-only-block">
-            <div class="section-title">Añadir Nuevo Participante</div>
+            <div class="section-title">Gestionar Participantes</div>
             <div class="add-participant-box">
                 <input type="text" id="newParticipantName" placeholder="NOMBRE PARTICIPANTE">
                 <button class="main-btn" onclick="addNewParticipant()">➕ Añadir Participante</button>
             </div>
+            <div id="adminParticipantsChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:15px;"></div>
         </div>
 
         <div class="section-title">Pronósticos y Resultados</div>
@@ -369,6 +392,7 @@ function applyAdminUI() {
         ? 'Panel de Administración <span class="admin-badge-pill">ADMIN</span>'
         : 'Panel de Consulta Pública <span class="admin-badge-pill">ADMIN</span>';
 
+    renderAdminParticipantsList();
     renderRealStandingsHeader();
     renderStandingsPreds();
     renderPreds();
@@ -430,6 +454,29 @@ async function cargarDatosSupabase() {
 
     applyAdminUI();
     document.getElementById("lastUpdate").innerText = "Sincronizado: " + new Date().toLocaleTimeString();
+}
+
+function renderAdminParticipantsList() {
+    const box = document.getElementById("adminParticipantsChips");
+    if (!box) return;
+    const sorted = [...participants].sort((a, b) => a.name.localeCompare(b.name));
+    box.innerHTML = sorted.map(p => {
+        const safe = p.name.replace(/'/g, "\\'");
+        return `<span class="participant-chip">${p.name}<button title="Eliminar participante" onclick="deleteParticipant('${safe}')">✕</button></span>`;
+    }).join("");
+}
+
+function deleteParticipant(name) {
+    if (!isAdminMode) return;
+    if (!confirm(`¿Seguro que quieres eliminar a ${name} de la porra? Se borrarán también sus pronósticos al guardar.`)) {
+        return;
+    }
+    participants = participants.filter(p => p.name !== name);
+    renderAdminParticipantsList();
+    renderStandingsPreds();
+    renderPreds();
+    renderAllStandings();
+    alert(`Participante ${name} eliminado de la vista. Pulsa "Guardar y Sincronizar en la Nube" para aplicarlo en Supabase.`);
 }
 
 function renderRealStandingsHeader() {
@@ -611,6 +658,7 @@ function addNewParticipant() {
     participants.push(newPart);
     nameInput.value = "";
     
+    renderAdminParticipantsList();
     renderStandingsPreds();
     renderPreds();
     renderAllStandings();
