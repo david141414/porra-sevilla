@@ -151,15 +151,6 @@
             flex-wrap: wrap;
             margin-bottom: 10px;
         }
-        .round-badge {
-            background: #FEF2F2;
-            color: var(--sevilla-red);
-            font-size: 0.75rem;
-            font-weight: 800;
-            padding: 4px 10px;
-            border-radius: 20px;
-            text-transform: uppercase;
-        }
         .state-pill {
             display: inline-flex;
             align-items: center;
@@ -209,9 +200,15 @@
             border: 2px solid var(--border);
             border-radius: 10px;
         }
+        .score-inputs input:disabled {
+            background: #F9FAFB;
+            color: #111827;
+            border-color: #E5E7EB;
+            cursor: not-allowed;
+            opacity: 1;
+        }
         .score-inputs input:focus { border-color: var(--sevilla-red); outline: none; }
 
-        /* Alta rápida mejorada */
         .quick-join-card {
             background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF7 100%);
             border-radius: 14px;
@@ -242,15 +239,9 @@
             align-items: center;
         }
         @media (max-width: 480px) {
-            .quick-join-grid {
-                grid-template-columns: 1fr 1fr;
-            }
-            .quick-join-name-wrap {
-                grid-column: 1 / -1;
-            }
-            .quick-join-scores-box {
-                justify-content: center;
-            }
+            .quick-join-grid { grid-template-columns: 1fr 1fr; }
+            .quick-join-name-wrap { grid-column: 1 / -1; }
+            .quick-join-scores-box { justify-content: center; }
         }
         .quick-join-name {
             width: 100%;
@@ -308,7 +299,33 @@
         .player-name { font-weight: 700; font-size: 0.95rem; }
         .pred-inputs { display: flex; align-items: center; gap: 4px; justify-content: center; }
         .pred-inputs input { width: 42px; height: 36px; text-align: center; font-weight: 700; font-size: 1rem; padding: 2px; }
-        .pred-inputs input:disabled { background: #F3F4F6; color: #4B5563; cursor: not-allowed; opacity: 0.9; }
+        .pred-inputs input:disabled { background: #F3F4F6; color: #374151; cursor: not-allowed; opacity: 1; }
+        .pred-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 68px;
+            height: 34px;
+            padding: 0 10px;
+            border-radius: 8px;
+            background: #F3F4F6;
+            color: #1F2937;
+            font-weight: 800;
+            font-size: 0.95rem;
+            letter-spacing: 0.4px;
+        }
+        .mine-tag {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            background: #FEF2F2;
+            color: var(--sevilla-red);
+            text-transform: uppercase;
+            vertical-align: middle;
+        }
 
         .pts-badge { display: inline-block; min-width: 32px; text-align: center; padding: 4px 8px; border-radius: 8px; font-weight: 800; font-size: 0.9rem; background: #F3F4F6; color: #374151; }
         .pts-6 { background: #DCFCE7; color: #15803D; border: 1px solid #86EFAC; }
@@ -394,9 +411,9 @@
         <div class="teams-row">
             <div class="team" id="homeTeamLabel">LOCAL</div>
             <div class="score-inputs">
-                <input type="number" id="realHome" min="0" max="20" placeholder="-" onchange="updateRealScore('home', this.value)">
+                <input type="number" id="realHome" min="0" max="20" placeholder="-" disabled onchange="updateRealScore('home', this.value)">
                 <span style="font-weight:900; font-size:1.2rem;">:</span>
-                <input type="number" id="realAway" min="0" max="20" placeholder="-" onchange="updateRealScore('away', this.value)">
+                <input type="number" id="realAway" min="0" max="20" placeholder="-" disabled onchange="updateRealScore('away', this.value)">
             </div>
             <div class="team" id="awayTeamLabel">VISITANTE</div>
         </div>
@@ -559,6 +576,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_ZXIHIzVBFmjgdwxS-6zOaA_djTCpQh6';
     const RECORD_ID = 2;
     const BACKUP_KEY = 'porra_copa_backup';
+    const MY_NAME_KEY = 'porra_express_my_name';
 
     const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
 
@@ -569,6 +587,7 @@
     };
 
     let isAdminMode = new URLSearchParams(window.location.search).get('admin') === '1';
+    let myParticipantName = (localStorage.getItem(MY_NAME_KEY) || '').trim().toUpperCase();
     let secretTapCount = 0;
     let secretTapTimer = null;
 
@@ -739,6 +758,12 @@
         });
     }
 
+    function canEditMemberPrediction(member, match) {
+        if (!match || isMatchLocked(match)) return false;
+        if (isAdminMode) return true;
+        return Boolean(myParticipantName) && member === myParticipantName;
+    }
+
     function renderAll() {
         const match = getActiveMatch();
         if (!match) return;
@@ -756,6 +781,8 @@
         document.getElementById('awayTeamLabel').textContent = match.away;
         document.getElementById('realHome').value = match.realHome ?? '';
         document.getElementById('realAway').value = match.realAway ?? '';
+        document.getElementById('realHome').disabled = !isAdminMode;
+        document.getElementById('realAway').disabled = !isAdminMode;
         document.getElementById('kickoffInfo').textContent = formatKickoffText(match.kickoffAt);
 
         const setIfNotFocused = (id, value) => {
@@ -791,9 +818,13 @@
         quickHome.disabled = locked;
         quickAway.disabled = locked;
         quickBtn.disabled = locked;
-        quickStatus.textContent = locked ? 'Cerrada para altas' : 'Entra directo en este partido';
+        if (quickName && document.activeElement !== quickName && myParticipantName && !quickName.value) {
+            quickName.value = myParticipantName;
+        }
+        quickStatus.textContent = locked
+            ? 'Cerrada para altas'
+            : (myParticipantName ? `Tu pronóstico: ${myParticipantName}` : 'Entra directo en este partido');
 
-        const dis = locked ? 'disabled' : '';
         const sortedRows = getSortedMembers(match);
         const activePredictionsCount = sortedRows.filter(r => r.pred.h !== '' && r.pred.a !== '').length;
         document.getElementById('matchParticipantsCount').textContent = `${activePredictionsCount}/${sortedRows.length} con pronóstico`;
@@ -801,16 +832,23 @@
         document.getElementById('predictionsBody').innerHTML = sortedRows.map(({ member, pred, pts }) => {
             const cls = pts === 5 ? 'pts-6' : (pts === 3 ? 'pts-3' : (pts === 1 ? 'pts-1' : ''));
             const ptsHtml = pts === null ? '<span class="pts-badge">-</span>' : `<span class="pts-badge ${cls}">${pts} pts</span>`;
+            const editable = canEditMemberPrediction(member, match);
+            const isMine = Boolean(myParticipantName) && member === myParticipantName;
+            const badgeHtml = isMine ? '<span class="mine-tag">Tú</span>' : '';
+
+            const predCellHtml = editable
+                ? `
+                    <div class="pred-inputs">
+                        <input type="number" min="0" max="20" value="${pred.h ?? ''}" placeholder="-" onchange="updatePrediction('${member}', 'h', this.value)">
+                        <span>-</span>
+                        <input type="number" min="0" max="20" value="${pred.a ?? ''}" placeholder="-" onchange="updatePrediction('${member}', 'a', this.value)">
+                    </div>`
+                : `<span class="pred-pill">${pred.h !== '' && pred.a !== '' ? `${pred.h} - ${pred.a}` : '-'}</span>`;
+
             return `
                 <tr>
-                    <td class="player-name">${member}</td>
-                    <td>
-                        <div class="pred-inputs">
-                            <input type="number" min="0" max="20" value="${pred.h ?? ''}" placeholder="-" ${dis} onchange="updatePrediction('${member}', 'h', this.value)">
-                            <span>-</span>
-                            <input type="number" min="0" max="20" value="${pred.a ?? ''}" placeholder="-" ${dis} onchange="updatePrediction('${member}', 'a', this.value)">
-                        </div>
-                    </td>
+                    <td class="player-name">${member}${badgeHtml}</td>
+                    <td style="text-align:center;">${predCellHtml}</td>
                     <td style="text-align:center;">${ptsHtml}</td>
                 </tr>`;
         }).join('');
@@ -820,10 +858,11 @@
         document.getElementById('generalStandingsBody').innerHTML = generalRows.map((row, idx) => {
             const pos = idx + 1;
             const posCls = pos === 1 ? 'rank-1' : (pos === 2 ? 'rank-2' : (pos === 3 ? 'rank-3' : ''));
+            const isMine = Boolean(myParticipantName) && row.member === myParticipantName;
             return `
                 <tr>
                     <td><span class="rank-pos ${posCls}">${pos}</span></td>
-                    <td class="player-name">${row.member}</td>
+                    <td class="player-name">${row.member}${isMine ? '<span class="mine-tag">Tú</span>' : ''}</td>
                     <td style="text-align:center; color:var(--text-muted); font-weight:700;">${row.pj}</td>
                     <td style="text-align:center;"><span class="pts-badge">${row.totalPts} pts</span></td>
                 </tr>`;
@@ -853,14 +892,23 @@
         if (!name) return alert('Escribe tu nombre para darte de alta.');
         if (h === '' || a === '') return alert('Introduce el resultado local y visitante.');
 
-        if (!appData.members.includes(name)) {
+        const alreadyExists = appData.members.includes(name);
+        if (alreadyExists && !isAdminMode && myParticipantName && myParticipantName !== name) {
+            return alert('Ese participante ya existe. Solo puedes editar tu propio pronóstico o entrar en modo admin.');
+        }
+
+        if (!alreadyExists) {
             appData.members.push(name);
+        }
+
+        if (!isAdminMode) {
+            myParticipantName = name;
+            localStorage.setItem(MY_NAME_KEY, myParticipantName);
         }
 
         match.predictions = match.predictions || {};
         match.predictions[name] = { h, a };
 
-        nameInput.value = '';
         homeInput.value = '';
         awayInput.value = '';
         saveAll(true);
@@ -875,6 +923,7 @@
     }
 
     function updateRealScore(side, val) {
+        if (!isAdminMode) return;
         const match = getActiveMatch();
         if (!match) return;
         match[side === 'home' ? 'realHome' : 'realAway'] = val;
@@ -892,7 +941,7 @@
 
     function updatePrediction(member, side, val) {
         const match = getActiveMatch();
-        if (!match || isMatchLocked(match)) return renderAll();
+        if (!match || !canEditMemberPrediction(member, match)) return renderAll();
         match.predictions = match.predictions || {};
         match.predictions[member] = match.predictions[member] || { h: '', a: '' };
         match.predictions[member][side] = val;
@@ -922,7 +971,7 @@
     function announceWinner() {
         const match = getActiveMatch();
         if (match.realHome === '' || match.realAway === '') {
-            return alert('⚠️ Introduce primero el resultado final del partido.');
+            return alert('⚠️ Aún no se ha introducido el resultado final del partido.');
         }
 
         let maxPts = -1, winners = [];
