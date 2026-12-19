@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Porra Express - Peña Detrás del Gol Norte</title>
+    <title>Porra Express</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <style>
@@ -19,7 +19,7 @@
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { background-color: var(--bg-gray); color: var(--text-main); padding-bottom: 40px; }
+        body { background-color: var(--bg-gray); color: var(--text-main); padding-bottom: 44px; }
 
         header {
             background: linear-gradient(135deg, var(--sevilla-red), var(--sevilla-dark));
@@ -80,13 +80,12 @@
         .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10B981; margin-right: 5px; flex-shrink: 0; }
         .status-dot.local { background: #F59E0B; }
 
-        .container { max-width: 600px; margin: 16px auto; padding: 0 12px; }
+        .container { max-width: 600px; margin: 16px auto; padding: 0 12px; display: flex; flex-direction: column; gap: 14px; }
 
         .match-selector-card {
             background: var(--card-bg);
             border-radius: 12px;
             padding: 12px;
-            margin-bottom: 14px;
             box-shadow: 0 2px 6px rgba(0,0,0,0.05);
             display: flex;
             gap: 8px;
@@ -141,7 +140,6 @@
             background: var(--card-bg);
             border-radius: 14px;
             padding: 18px 14px;
-            margin-bottom: 16px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.06);
             border-top: 4px solid var(--sevilla-red);
             text-align: center;
@@ -214,11 +212,62 @@
         }
         .score-inputs input:focus { border-color: var(--sevilla-red); outline: none; }
 
-        .tabs { display: flex; background: #E5E7EB; border-radius: 10px; padding: 4px; margin-bottom: 14px; }
-        .tab { flex: 1; text-align: center; padding: 8px; font-weight: 700; font-size: 0.85rem; border-radius: 8px; cursor: pointer; color: var(--text-muted); }
-        .tab.active { background: #fff; color: var(--sevilla-red); box-shadow: 0 2px 4px rgba(0,0,0,0.08); }
+        .quick-join-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 12px 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            border-left: 4px solid var(--gold);
+        }
+        .quick-join-title {
+            font-size: 0.82rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--text-main);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .quick-join-form {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .quick-join-name {
+            flex: 1 1 150px;
+            min-width: 130px;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+        .quick-join-scores {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .quick-join-scores input {
+            width: 48px;
+            height: 38px;
+            text-align: center;
+            font-weight: 800;
+            font-size: 1rem;
+            padding: 2px;
+        }
 
         .card { background: var(--card-bg); border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .card-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .card-title { font-size: 0.96rem; font-weight: 800; color: var(--text-main); }
+        .card-subtitle { font-size: 0.75rem; color: var(--text-muted); }
+
         table { width: 100%; border-collapse: collapse; }
         th { text-align: left; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); padding: 8px 6px; border-bottom: 2px solid var(--border); }
         td { padding: 10px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -232,6 +281,22 @@
         .pts-6 { background: #DCFCE7; color: #15803D; border: 1px solid #86EFAC; }
         .pts-3 { background: #FEF3C7; color: #B45309; }
         .pts-1 { background: #E0F2FE; color: #0369A1; }
+
+        .rank-pos {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            background: #F3F4F6;
+            color: var(--text-main);
+        }
+        .rank-1 { background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
+        .rank-2 { background: #E5E7EB; color: #1F2937; }
+        .rank-3 { background: #FFEDD5; color: #9A3412; }
 
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000; backdrop-filter: blur(3px); }
         .modal-overlay.show { display: flex; }
@@ -249,7 +314,7 @@
 
 <header>
     <h1 id="headerTitle" onclick="handleSecretTitleTap()">Porra Express</h1>
-    <p>Peña Detrás del Gol Norte • Copa del Rey</p>
+    <p>Copa del Rey</p>
     <div id="adminBadge" class="admin-pill">🛠️ Modo Admin activo</div>
 </header>
 
@@ -293,19 +358,34 @@
         </div>
     </div>
 
-    <div class="tabs">
-        <div class="tab active" id="tabPreds" onclick="switchTab('preds')">✍️ Pronósticos y Puntos</div>
-        <div class="tab" id="tabConfig" onclick="switchTab('config')">👥 Participantes</div>
+    <div class="quick-join-card" id="quickJoinCard">
+        <div class="quick-join-title">
+            <span>⚡ Alta rápida y pronóstico</span>
+            <span id="quickJoinStatus" class="card-subtitle">Entra directo en este partido</span>
+        </div>
+        <div class="quick-join-form">
+            <input type="text" id="quickName" class="quick-join-name" placeholder="Tu nombre...">
+            <div class="quick-join-scores">
+                <input type="number" id="quickHome" min="0" max="20" placeholder="L">
+                <span style="font-weight:900;">-</span>
+                <input type="number" id="quickAway" min="0" max="20" placeholder="V">
+            </div>
+            <button class="btn btn-primary" id="quickJoinBtn" onclick="joinAndPredict()">Apuntarme</button>
+        </div>
     </div>
 
-    <div id="viewPreds" class="card">
+    <div class="card">
+        <div class="card-header-row">
+            <div class="card-title">✍️ Pronósticos y Puntos</div>
+            <div class="card-subtitle" id="matchParticipantsCount"></div>
+        </div>
         <div id="lockedBanner" class="locked-banner" style="display:none;">
             🔒 Porra cerrada / En juego: los pronósticos están bloqueados.
         </div>
         <table>
             <thead>
                 <tr>
-                    <th>Socio</th>
+                    <th>Participante</th>
                     <th style="text-align:center;">Pronóstico</th>
                     <th style="text-align:center;">Puntos</th>
                 </tr>
@@ -317,29 +397,48 @@
         </div>
     </div>
 
-    <div id="viewConfig" class="card" style="display:none;">
-        <h3 style="font-size:1rem; margin-bottom:10px;">👥 Participantes de la Peña</h3>
+    <div class="card">
+        <div class="card-header-row">
+            <div class="card-title">🏅 Clasificación General</div>
+            <div class="card-subtitle" id="generalMatchesCount"></div>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:42px;">#</th>
+                    <th>Participante</th>
+                    <th style="text-align:center;">PJ</th>
+                    <th style="text-align:center;">Total</th>
+                </tr>
+            </thead>
+            <tbody id="generalStandingsBody"></tbody>
+        </table>
+    </div>
+
+    <div class="card admin-only-block" id="adminParticipantsCard">
+        <div class="card-header-row">
+            <div class="card-title">👥 Gestión de Participantes (Admin)</div>
+            <div class="card-subtitle" id="adminQuotaInfo"></div>
+        </div>
         <div style="display:flex; gap:8px; margin-bottom:12px;">
-            <input type="text" id="newMemberName" placeholder="Nombre nuevo socio..." style="flex:1; text-transform:uppercase;">
+            <input type="text" id="newMemberName" placeholder="Nombre nuevo participante..." style="flex:1; text-transform:uppercase;">
             <button class="btn btn-primary" onclick="addMember()">Añadir</button>
         </div>
         <div id="membersList" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
 
-        <div class="admin-only-block">
-            <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
-            <h3 style="font-size:1rem; margin-bottom:10px;">🕒 Cierre Automático del Partido Actual</h3>
-            <div class="form-group">
-                <label>Fecha y hora de inicio</label>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <input type="datetime-local" id="editKickoff" style="flex:1; min-width:200px;" onchange="updateCurrentKickoff(this.value)">
-                    <button class="btn btn-outline btn-sm" onclick="updateCurrentKickoff('')">Quitar hora</button>
-                </div>
+        <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+        <h3 style="font-size:1rem; margin-bottom:10px;">🕒 Cierre Automático del Partido Actual</h3>
+        <div class="form-group">
+            <label>Fecha y hora de inicio</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="datetime-local" id="editKickoff" style="flex:1; min-width:200px;" onchange="updateCurrentKickoff(this.value)">
+                <button class="btn btn-outline btn-sm" onclick="updateCurrentKickoff('')">Quitar hora</button>
             </div>
-
-            <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
-            <h3 style="font-size:1rem; margin-bottom:8px;">🗑️ Gestión del Partido Actual</h3>
-            <button class="btn btn-danger btn-sm" onclick="deleteCurrentMatch()">Eliminar partido seleccionado</button>
         </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+        <h3 style="font-size:1rem; margin-bottom:8px;">🗑️ Gestión del Partido Actual</h3>
+        <button class="btn btn-danger btn-sm" onclick="deleteCurrentMatch()">Eliminar partido seleccionado</button>
     </div>
 </div>
 
@@ -442,12 +541,28 @@
         document.getElementById('syncText').textContent = text;
     }
 
+    function normalizeAppData() {
+        if (!Array.isArray(appData.members)) appData.members = [];
+        if (!Array.isArray(appData.matches) || !appData.matches.length) {
+            appData.matches = [{ id: 'copa-actual', round: 'COPA DEL REY', home: 'LOCAL', away: 'VISITANTE', kickoffAt: '', locked: false, manualOverride: false, realHome: '', realAway: '', predictions: {} }];
+        }
+        appData.matches.forEach(m => {
+            if (!m.predictions || typeof m.predictions !== 'object') m.predictions = {};
+            Object.keys(m.predictions).forEach(name => {
+                if (!appData.members.includes(name)) appData.members.push(name);
+            });
+        });
+    }
+
     async function loadData() {
         const local = localStorage.getItem(BACKUP_KEY);
         if (local) {
             try {
                 const parsed = JSON.parse(local);
-                if (parsed?.matches?.length) appData = parsed;
+                if (parsed?.matches?.length) {
+                    appData = parsed;
+                    normalizeAppData();
+                }
             } catch (e) {}
         }
         renderAll();
@@ -466,6 +581,7 @@
 
             if (data?.json_data?.matches?.length) {
                 appData = data.json_data;
+                normalizeAppData();
                 const match = getActiveMatch();
                 if (isMatchLocked(match) && !match.locked) {
                     match.locked = true;
@@ -484,6 +600,7 @@
     }
 
     async function saveAll(shouldRender = false) {
+        normalizeAppData();
         localStorage.setItem(BACKUP_KEY, JSON.stringify(appData));
         if (shouldRender) renderAll();
         if (!supabaseClient) return updateStatus(false, `Local ${getNowTimeStr()}`);
@@ -524,6 +641,36 @@
         return rows;
     }
 
+    function getGeneralStandings() {
+        const totals = new Map();
+        appData.members.forEach(m => totals.set(m, { member: m, totalPts: 0, pj: 0 }));
+
+        appData.matches.forEach(match => {
+            const preds = match.predictions || {};
+            Object.entries(preds).forEach(([member, pred]) => {
+                if (!totals.has(member)) {
+                    totals.set(member, { member, totalPts: 0, pj: 0 });
+                }
+                if (pred && pred.h !== '' && pred.a !== '') {
+                    const entry = totals.get(member);
+                    entry.pj += 1;
+                    const pts = calculatePoints(pred.h, pred.a, match.realHome, match.realAway);
+                    if (pts !== null) entry.totalPts += pts;
+                }
+            });
+        });
+
+        return Array.from(totals.values()).sort((a, b) => {
+            if (b.totalPts !== a.totalPts) return b.totalPts - a.totalPts;
+            if (b.pj !== a.pj) return b.pj - a.pj;
+            return a.member.localeCompare(b.member, 'es', { sensitivity: 'base' });
+        });
+    }
+
+    function getAdminThirdQuotaCount() {
+        return Math.max(1, Math.ceil(appData.members.length / 3));
+    }
+
     function renderAll() {
         const match = getActiveMatch();
         if (!match) return;
@@ -556,8 +703,21 @@
 
         document.getElementById('lockedBanner').style.display = locked ? 'block' : 'none';
 
+        const quickName = document.getElementById('quickName');
+        const quickHome = document.getElementById('quickHome');
+        const quickAway = document.getElementById('quickAway');
+        const quickBtn = document.getElementById('quickJoinBtn');
+        const quickStatus = document.getElementById('quickJoinStatus');
+        quickName.disabled = locked;
+        quickHome.disabled = locked;
+        quickAway.disabled = locked;
+        quickBtn.disabled = locked;
+        quickStatus.textContent = locked ? 'Cerrada para altas' : 'Entra directo en este partido';
+
         const dis = locked ? 'disabled' : '';
         const sortedRows = getSortedMembers(match);
+        const activePredictionsCount = sortedRows.filter(r => r.pred.h !== '' && r.pred.a !== '').length;
+        document.getElementById('matchParticipantsCount').textContent = `${activePredictionsCount}/${sortedRows.length} con pronóstico`;
 
         document.getElementById('predictionsBody').innerHTML = sortedRows.map(({ member, pred, pts }) => {
             const cls = pts === 5 ? 'pts-6' : (pts === 3 ? 'pts-3' : (pts === 1 ? 'pts-1' : ''));
@@ -576,11 +736,57 @@
                 </tr>`;
         }).join('');
 
+        const generalRows = getGeneralStandings();
+        document.getElementById('generalMatchesCount').textContent = `${appData.matches.length} ${appData.matches.length === 1 ? 'partido' : 'partidos'}`;
+        document.getElementById('generalStandingsBody').innerHTML = generalRows.map((row, idx) => {
+            const pos = idx + 1;
+            const posCls = pos === 1 ? 'rank-1' : (pos === 2 ? 'rank-2' : (pos === 3 ? 'rank-3' : ''));
+            return `
+                <tr>
+                    <td><span class="rank-pos ${posCls}">${pos}</span></td>
+                    <td class="player-name">${row.member}</td>
+                    <td style="text-align:center; color:var(--text-muted); font-weight:700;">${row.pj}</td>
+                    <td style="text-align:center;"><span class="pts-badge">${row.totalPts} pts</span></td>
+                </tr>`;
+        }).join('');
+
         const alphaMembers = [...appData.members].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
-        document.getElementById('membersList').innerHTML = alphaMembers.map(m => `
+        const quotaCount = getAdminThirdQuotaCount();
+        const visibleAdminMembers = alphaMembers.slice(0, quotaCount);
+        document.getElementById('adminQuotaInfo').textContent = `Mostrando ${visibleAdminMembers.length} de ${alphaMembers.length} (1/3)`;
+
+        document.getElementById('membersList').innerHTML = visibleAdminMembers.map(m => `
             <span style="background:#F3F4F6; padding:5px 10px; border-radius:20px; font-size:0.8rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
                 ${m} <span class="admin-only" style="color:#EF4444; cursor:pointer;" onclick="removeMember('${m}')">✕</span>
             </span>`).join('');
+    }
+
+    function joinAndPredict() {
+        const match = getActiveMatch();
+        if (!match || isMatchLocked(match)) return alert('🔒 La porra está cerrada para este partido.');
+
+        const nameInput = document.getElementById('quickName');
+        const homeInput = document.getElementById('quickHome');
+        const awayInput = document.getElementById('quickAway');
+
+        const name = nameInput.value.trim().toUpperCase();
+        const h = homeInput.value.trim();
+        const a = awayInput.value.trim();
+
+        if (!name) return alert('Escribe tu nombre para darte de alta.');
+        if (h === '' || a === '') return alert('Introduce el resultado local y visitante.');
+
+        if (!appData.members.includes(name)) {
+            appData.members.push(name);
+        }
+
+        match.predictions = match.predictions || {};
+        match.predictions[name] = { h, a };
+
+        nameInput.value = '';
+        homeInput.value = '';
+        awayInput.value = '';
+        saveAll(true);
     }
 
     function updateRealScore(side, val) {
@@ -641,8 +847,8 @@
 
         if (maxPts <= 0 || !winners.length) {
             winnerEl.textContent = "¡NADIE ACERTÓ!";
-            scoreEl.textContent = "0 puntos para toda la peña 😅";
-            quoteEl.textContent = "“Vaya tarde en Nervión... Hoy pagáis todos una ronda para ahogar las penas.”";
+            scoreEl.textContent = "0 puntos para todos 😅";
+            quoteEl.textContent = "“Vaya tarde... Hoy toca ronda para ahogar las penas.”";
         } else {
             winnerEl.textContent = winners.join(' y ');
             scoreEl.textContent = `Campeón con ${maxPts} ${maxPts === 1 ? 'punto' : 'puntos'} (${match.home} ${match.realHome}-${match.realAway} ${match.away})`;
@@ -664,14 +870,15 @@
                 text += `• ${member}: *${pred.h}-${pred.a}*${pts !== null ? ` ➡️ *${pts} pts*` : ''}\n`;
             }
         });
-        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-    }
 
-    function switchTab(tab) {
-        document.getElementById('tabPreds').classList.toggle('active', tab === 'preds');
-        document.getElementById('tabConfig').classList.toggle('active', tab === 'config');
-        document.getElementById('viewPreds').style.display = tab === 'preds' ? 'block' : 'none';
-        document.getElementById('viewConfig').style.display = tab === 'config' ? 'block' : 'none';
+        const general = getGeneralStandings().filter(r => r.pj > 0);
+        if (general.length) {
+            text += `\n🏅 *Clasificación General*\n`;
+            general.slice(0, 5).forEach((r, i) => {
+                text += `${i + 1}. ${r.member} — *${r.totalPts} pts*\n`;
+            });
+        }
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
 
     function changeMatch() {
@@ -716,6 +923,7 @@
     }
 
     function addMember() {
+        if (!isAdminMode) return;
         const input = document.getElementById('newMemberName');
         const name = input.value.trim().toUpperCase();
         if (!name || appData.members.includes(name)) return;
@@ -728,6 +936,9 @@
         if (!isAdminMode) return;
         if (confirm(`¿Dar de baja a ${name}?`)) {
             appData.members = appData.members.filter(m => m !== name);
+            appData.matches.forEach(m => {
+                if (m.predictions && m.predictions[name]) delete m.predictions[name];
+            });
             saveAll(true);
         }
     }
