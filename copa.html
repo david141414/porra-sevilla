@@ -30,6 +30,7 @@ header h1{font-size:1.4rem;font-weight:800;letter-spacing:.4px;text-transform:up
 .select-wrap::after{content:"▾";position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:1rem;font-weight:900;color:var(--red);pointer-events:none}
 select,input{border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:.92rem;background:#fff;color:var(--text)}
 select{width:100%;padding:10px 34px 10px 12px;border:1.5px solid #9CA3AF;border-radius:10px;font-weight:700;appearance:none;-webkit-appearance:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)}
+.shot-limit-select{width:auto;padding:5px 26px 5px 10px;border-width:1px;border-radius:8px;font-size:.76rem}
 select:focus,input:focus{border-color:var(--red);outline:none}
 input:disabled{background:#F3F4F6;color:#374151;cursor:not-allowed;opacity:1}
 .btn{border:none;border-radius:8px;padding:9px 14px;font-weight:700;font-size:.85rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
@@ -86,6 +87,10 @@ tr:last-child td{border-bottom:none}
 .fg label{display:block;font-size:.8rem;font-weight:700;margin-bottom:4px;color:var(--muted)}
 .fg input{width:100%}
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.preview-box{margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:10px;background:#F9FAFB;display:none}
+.preview-box.show{display:block}
+.preview-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.preview-canvas{width:100%;max-height:420px;object-fit:contain;border-radius:8px;background:#E5E7EB;display:block}
 .rules{margin-top:14px;font-size:.78rem;color:var(--muted);background:#F9FAFB;padding:10px;border-radius:8px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:1000;backdrop-filter:blur(3px)}
 .modal.show{display:flex}
@@ -156,12 +161,35 @@ tr:last-child td{border-bottom:none}
     </table>
   </div>
   <div class="card admin-only-block">
-    <div class="card-head"><span class="title">Capturas para WhatsApp (Admin)</span><span class="sub">PNG vertical · Top 12 en imagen</span></div>
+    <div class="card-head">
+      <span class="title">Capturas para WhatsApp (Admin)</span>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span id="shotLimitLabel" class="sub">Top 12 en imagen</span>
+        <div class="select-wrap" style="flex:none;">
+          <select id="shotLimit" class="shot-limit-select" aria-label="Límite en imagen" onchange="refreshShotPreview()">
+            <option value="5">Top 5</option>
+            <option value="12" selected>Top 12</option>
+            <option value="20">Top 20</option>
+            <option value="0">Todos</option>
+          </select>
+        </div>
+      </div>
+    </div>
     <div class="actions" style="margin-top:0;">
-      <button class="btn btn-outline btn-sm" onclick="exportShot('match')">PNG Partido</button>
-      <button class="btn btn-outline btn-sm" onclick="exportShot('general')">PNG General</button>
-      <button class="btn btn-primary btn-sm" onclick="exportShot('mixed')">PNG Mixto</button>
+      <button class="btn btn-outline btn-sm" onclick="previewShot('match')">Vista Partido</button>
+      <button class="btn btn-outline btn-sm" onclick="previewShot('general')">Vista General</button>
+      <button class="btn btn-primary btn-sm" onclick="previewShot('mixed')">Vista Mixto</button>
       <button class="btn btn-outline btn-sm" onclick="copySummary()">Copiar resumen</button>
+    </div>
+    <div id="shotPreviewBox" class="preview-box">
+      <div class="preview-head">
+        <span id="shotPreviewTitle" class="sub" style="font-weight:700;color:var(--text);"></span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-primary btn-sm" onclick="exportPreviewShot()">Descargar / Compartir PNG</button>
+          <button class="btn btn-outline btn-sm" onclick="closeShotPreview()">Ocultar</button>
+        </div>
+      </div>
+      <canvas id="shotPreviewCanvas" class="preview-canvas"></canvas>
     </div>
     <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
     <div class="card-head"><span class="title">Respaldo JSON (Admin)</span><span class="sub">Copia completa</span></div>
@@ -210,9 +238,10 @@ const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)||null;
 const emptyMatch=()=>({id:'copa-actual',round:'',home:'LOCAL',away:'VISITANTE',kickoffAt:'',locked:false,manualOverride:false,realHome:'',realAway:'',predictions:{}});
 let data={members:["ANTONIO","JUANMA","MIGUEL","DAVID","QUINO","JULIAN","PABLO","RAFAEL","JOAQUIN","CONCHA","JOSE LUIS","MARIOLA"],activeMatchId:'copa-actual',matches:[emptyMatch()]};
 let isAdmin=new URLSearchParams(location.search).get('admin')==='1';
-const capText=(val,upper=false)=>{const s=String(val??'').trim().slice(0,MAX_TEXT);return upper?s.toUpperCase():s};
+const cleanSpaces=s=>String(s??'').replace(/\s+/g,' ').trim();
+const capText=(val,upper=false)=>{const s=cleanSpaces(val).slice(0,MAX_TEXT);return upper?s.toUpperCase():s};
 let myName=capText(localStorage.getItem(NAME_KEY)||'',true);
-let taps=0,tapTimer=null;
+let taps=0,tapTimer=null,lastPreviewMode='mixed';
 const nowStr=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const activeMatch=()=>data.matches.find(m=>m.id===data.activeMatchId)||data.matches[0];
 const hasAutoLock=m=>Boolean(m?.kickoffAt&&!m.manualOverride&&!isNaN(Date.parse(m.kickoffAt)));
@@ -353,14 +382,18 @@ function render(){
   const alpha=[...data.members].sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'}));
   document.getElementById('adminCount').textContent=`${alpha.length} participantes`;
   document.getElementById('membersList').innerHTML=alpha.map(n=>`<span class="member-chip">${n}<span class="admin-only member-del" title="Dar de baja" onclick="removeMember('${n}')">✕</span></span>`).join('');
+
+  const limitVal=parseInt(document.getElementById('shotLimit')?.value||'12',10);
+  document.getElementById('shotLimitLabel').textContent=limitVal>0?`Top ${limitVal} en imagen`:'Todos en imagen';
+  if(isAdmin&&document.getElementById('shotPreviewBox').classList.contains('show'))renderShotCanvas(lastPreviewMode);
 }
 
 function rrect(ctx,x,y,w,h,r){
   ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
 }
 
-function drawSection(ctx,y,title,subtitle,rows,limit=12){
-  const W=720,pad=32,rowH=48,list=rows.slice(0,limit);
+function drawSection(ctx,y,title,subtitle,rows,limit){
+  const W=720,pad=32,rowH=48,list=limit>0?rows.slice(0,limit):rows;
   const h=74+(list.length||1)*rowH+20;
   ctx.fillStyle='#FFF';rrect(ctx,pad,y,W-pad*2,h,16);ctx.fill();
   ctx.fillStyle='#111827';ctx.font='800 22px sans-serif';ctx.textAlign='left';ctx.fillText(title,pad+20,y+36);
@@ -373,7 +406,7 @@ function drawSection(ctx,y,title,subtitle,rows,limit=12){
     ctx.fillStyle=i===0?'#FEF3C7':i===1?'#E5E7EB':i===2?'#FFEDD5':'#F3F4F6';
     rrect(ctx,pad+20,cy-20,34,34,17);ctx.fill();
     ctx.fillStyle='#111827';ctx.font='800 15px sans-serif';ctx.textAlign='center';ctx.fillText(String(i+1),pad+37,cy+3);
-    ctx.textAlign='left';ctx.font='700 18px sans-serif';ctx.fillText(r.left,pad+66,cy+4);
+    ctx.textAlign='left';ctx.font='700 18px sans-serif';ctx.fillText(cleanSpaces(r.left),pad+66,cy+4);
     ctx.fillStyle='#374151';ctx.font='700 16px sans-serif';ctx.textAlign='center';ctx.fillText(r.mid,W-pad-145,cy+4);
     ctx.fillStyle='#9E0013';ctx.font='800 18px sans-serif';ctx.textAlign='right';ctx.fillText(r.right,W-pad-20,cy+4);
     cy+=rowH;
@@ -381,13 +414,15 @@ function drawSection(ctx,y,title,subtitle,rows,limit=12){
   return y+h+20;
 }
 
-async function exportShot(mode){
-  if(!isAdmin)return;
+function renderShotCanvas(mode){
   const m=activeMatch();if(!m)return;
+  const limit=parseInt(document.getElementById('shotLimit')?.value||'12',10);
   const W=720,includeMatch=mode==='match'||mode==='mixed',includeGen=mode==='general'||mode==='mixed';
   const mRows=matchRows(m).filter(r=>r.pred.h!==''&&r.pred.a!=='').map(r=>({left:r.member,mid:`${r.pred.h} - ${r.pred.a}`,right:r.pts===null?'-':`${r.pts} pts`}));
   const gRows=generalRows().map(r=>({left:r.member,mid:`${r.pj} PJ`,right:`${r.pts} pts`}));
-  const estH=190+(includeMatch?110+Math.max(1,Math.min(12,mRows.length))*48:0)+(includeGen?110+Math.max(1,Math.min(12,gRows.length))*48:0);
+  const mCount=limit>0?Math.min(limit,mRows.length):mRows.length;
+  const gCount=limit>0?Math.min(limit,gRows.length):gRows.length;
+  const estH=210+(includeMatch?110+Math.max(1,mCount)*48:0)+(includeGen?110+Math.max(1,gCount)*48:0);
   const c=document.createElement('canvas');c.width=W;c.height=estH;
   const ctx=c.getContext('2d');
   const grad=ctx.createLinearGradient(0,0,W,165);grad.addColorStop(0,'#D4001A');grad.addColorStop(1,'#9E0013');
@@ -398,14 +433,37 @@ async function exportShot(mode){
   ctx.font='800 24px sans-serif';ctx.fillText(`${m.home}  ${res}  ${m.away}`,W/2,102);
   ctx.fillStyle='rgba(255,255,255,.88)';ctx.font='700 16px sans-serif';
   const tag=mode==='match'?'Pronósticos del partido':mode==='general'?'Clasificación general':'Partido + General';
-  ctx.fillText(`${tag}${m.round?' · '+m.round:''}`,W/2,136);
+  const limTxt=limit>0?` · Top ${limit}`:' · Todos';
+  ctx.fillText(`${tag}${m.round?' · '+m.round:''}${limTxt}`,W/2,136);
   let y=188;
-  if(includeMatch)y=drawSection(ctx,y,'Pronósticos y Puntos',`${mRows.length} con pronóstico`,mRows);
-  if(includeGen)y=drawSection(ctx,y,'Clasificación General',`${data.matches.length} partidos`,gRows);
-  const finalC=document.createElement('canvas');finalC.width=W;finalC.height=Math.max(240,y+12);
-  finalC.getContext('2d').drawImage(c,0,0);
-  const fname=`porra-${mode}-${Date.now()}.png`;
-  finalC.toBlob(async blob=>{
+  if(includeMatch)y=drawSection(ctx,y,'Pronósticos y Puntos',`${mCount}/${mRows.length} mostrados`,mRows,limit);
+  if(includeGen)y=drawSection(ctx,y,'Clasificación General',`${gCount}/${gRows.length} mostrados`,gRows,limit);
+  const out=document.getElementById('shotPreviewCanvas');
+  out.width=W;out.height=Math.max(240,y+12);
+  out.getContext('2d').drawImage(c,0,0);
+  const label=mode==='match'?'Partido':mode==='general'?'General':'Mixto';
+  document.getElementById('shotPreviewTitle').textContent=`Vista previa · ${label}${limit>0?` (Top ${limit})`:' (Todos)'}`;
+}
+
+function previewShot(mode){
+  if(!isAdmin)return;
+  lastPreviewMode=mode;
+  renderShotCanvas(mode);
+  document.getElementById('shotPreviewBox').classList.add('show');
+}
+function refreshShotPreview(){
+  const limitVal=parseInt(document.getElementById('shotLimit')?.value||'12',10);
+  document.getElementById('shotLimitLabel').textContent=limitVal>0?`Top ${limitVal} en imagen`:'Todos en imagen';
+  if(isAdmin&&document.getElementById('shotPreviewBox').classList.contains('show'))renderShotCanvas(lastPreviewMode);
+}
+function closeShotPreview(){document.getElementById('shotPreviewBox').classList.remove('show')}
+
+async function exportPreviewShot(){
+  if(!isAdmin)return;
+  renderShotCanvas(lastPreviewMode);
+  const out=document.getElementById('shotPreviewCanvas');
+  const fname=`porra-${lastPreviewMode}-${Date.now()}.png`;
+  out.toBlob(async blob=>{
     if(!blob)return;
     const file=new File([blob],fname,{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
@@ -419,9 +477,16 @@ async function exportShot(mode){
 async function copySummary(){
   if(!isAdmin)return;
   const m=activeMatch();if(!m)return;
-  const res=(m.realHome!==''&&m.realAway!=='')?`${m.realHome}-${m.realAway}`:'pendiente';
-  const top3=generalRows().slice(0,3).map((r,i)=>`${i+1}. ${r.member} (${r.pts} pts)`).join('\n');
-  const txt=`Porra Express · ${m.home} vs ${m.away} (${res})${m.round?' · '+m.round:''}\nTop 3 general:\n${top3}`;
+  const hasScore=m.realHome!==''&&m.realAway!=='';
+  const resText=hasScore?`${m.realHome}-${m.realAway} (Final)`:'(sin resultado)';
+  const mRows=matchRows(m).filter(r=>r.pred.h!==''&&r.pred.a!=='');
+  const topMatch=mRows.slice(0,5).map((r,i)=>`${i+1}. ${cleanSpaces(r.member)} — ${r.pts===null?`${r.pred.h}-${r.pred.a}`:`${r.pts} pts`}`).join('\n');
+  const gen=generalRows();
+  const topGen=gen.slice(0,3).map((r,i)=>`${i+1}. ${cleanSpaces(r.member)} — ${r.pts} pts`).join('\n');
+  const header=m.round?`⚽ Porra Express · ${m.round}`:'⚽ Porra Express';
+  const matchBlock=`Partido: ${m.home} ${resText} ${m.away}\nClasificación partido:\n${topMatch||'Sin pronósticos todavía'}`;
+  const genBlock=`🏆 Clasificación general (tras ${data.matches.length} ${data.matches.length===1?'partido':'partidos'})\n${topGen||'Sin datos'}`;
+  const txt=`${header}\n${matchBlock}\n\n${genBlock}`;
   try{await navigator.clipboard.writeText(txt);alert('Resumen copiado para WhatsApp.')}
   catch{prompt('Copia el resumen:',txt)}
 }
