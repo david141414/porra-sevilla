@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Porra Express</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 <style>
 :root{--red:#D4001A;--dark:#9E0013;--gold:#D4AF37;--bg:#F4F5F7;--card:#FFF;--text:#1F2937;--muted:#6B7280;--border:#E5E7EB}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
@@ -34,7 +33,6 @@ input:disabled{background:#F3F4F6;color:#374151;cursor:not-allowed;opacity:1}
 .btn{border:none;border-radius:8px;padding:9px 14px;font-weight:700;font-size:.85rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
 .btn:active{transform:scale(.97)}
 .btn-primary{background:var(--red);color:#fff}
-.btn-gold{background:var(--gold);color:#111}
 .btn-outline{background:#fff;border:1px solid var(--border);color:var(--text)}
 .btn-danger{background:#FEE2E2;color:#B91C1C}
 .btn-sm{padding:6px 10px;font-size:.76rem}
@@ -86,8 +84,6 @@ tr:last-child td{border-bottom:none}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:1000;backdrop-filter:blur(3px)}
 .modal.show{display:flex}
 .modal-box{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:24px 20px;text-align:center;box-shadow:0 20px 25px -5px rgba(0,0,0,.2)}
-.winner{font-size:1.5rem;font-weight:900;color:var(--red);margin:8px 0;text-transform:uppercase}
-.quote{background:#FEF2F2;border-left:4px solid var(--red);padding:10px 12px;font-style:italic;font-size:.9rem;color:#374151;margin:14px 0;border-radius:0 8px 8px 0;text-align:left}
 @media(max-width:480px){.qj-grid{grid-template-columns:1fr 1fr}.qj-name-wrap{grid-column:1/-1}.qj-scores{justify-content:center}.grid2{grid-template-columns:1fr}}
 </style>
 </head>
@@ -119,19 +115,18 @@ tr:last-child td{border-bottom:none}
     <div class="teams">
       <div id="homeLbl" class="team">LOCAL</div>
       <div class="score-box">
-        <input type="number" id="realHome" min="0" max="20" placeholder="-" disabled onchange="setScore('home',this.value)">
+        <input type="number" id="realHome" min="0" max="9" placeholder="-" disabled onchange="setScore('home',this.value)">
         <span style="font-weight:900;font-size:1.2rem;">:</span>
-        <input type="number" id="realAway" min="0" max="20" placeholder="-" disabled onchange="setScore('away',this.value)">
+        <input type="number" id="realAway" min="0" max="9" placeholder="-" disabled onchange="setScore('away',this.value)">
       </div>
       <div id="awayLbl" class="team">VISITANTE</div>
     </div>
-    <div style="margin-top:14px;"><button class="btn btn-gold" onclick="announceWinner()">Calcular Ganador</button></div>
   </div>
   <div class="quick-join-card">
     <div class="card-head"><span class="title">Alta rápida y pronóstico</span><span id="qjStatus" class="sub"></span></div>
     <div class="qj-grid">
       <div class="qj-name-wrap"><input type="text" id="qjName" class="qj-name" placeholder="Nombre del participante..."></div>
-      <div class="qj-scores"><input type="number" id="qjHome" min="0" max="20" placeholder="L"><span>-</span><input type="number" id="qjAway" min="0" max="20" placeholder="V"></div>
+      <div class="qj-scores"><input type="number" id="qjHome" min="0" max="9" placeholder="L"><span>-</span><input type="number" id="qjAway" min="0" max="9" placeholder="V"></div>
       <button id="qjBtn" class="btn btn-primary qj-btn" onclick="joinAndPredict()">Apuntarme</button>
     </div>
   </div>
@@ -146,6 +141,13 @@ tr:last-child td{border-bottom:none}
     <table><thead><tr><th style="width:42px;">#</th><th>Participante</th><th style="text-align:center;">PJ</th><th style="text-align:center;">Total</th></tr></thead><tbody id="genBody"></tbody></table>
   </div>
   <div class="card admin-only-block">
+    <div class="card-head"><span class="title">Capturas para WhatsApp (Admin)</span><span class="sub">PNG vertical</span></div>
+    <div class="actions" style="margin-top:0;">
+      <button class="btn btn-outline btn-sm" onclick="exportShot('match')">PNG Partido</button>
+      <button class="btn btn-outline btn-sm" onclick="exportShot('general')">PNG General</button>
+      <button class="btn btn-primary btn-sm" onclick="exportShot('mixed')">PNG Mixto</button>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
     <div class="card-head"><span class="title">Gestión de Participantes (Admin)</span><span id="adminCount" class="sub"></span></div>
     <div style="display:flex;gap:8px;margin-bottom:12px;">
       <input type="text" id="newMember" placeholder="Nombre nuevo participante..." style="flex:1;text-transform:uppercase;">
@@ -161,23 +163,10 @@ tr:last-child td{border-bottom:none}
       <div class="fg" style="margin:0;"><label>Equipo Visitante</label><input type="text" id="editAway" style="text-transform:uppercase;" onchange="setField('away',this.value.toUpperCase())"></div>
     </div>
     <div class="actions">
-      <button class="btn btn-outline btn-sm" onclick="setKickoff('')">Quitar hora</button>
-      <button class="btn btn-outline btn-sm" onclick="clearScore()">Limpiar resultado</button>
-      <button class="btn btn-outline btn-sm" onclick="toggleLock()">Alternar cierre</button>
       <button class="btn btn-primary btn-sm" onclick="save(true)">Guardar</button>
     </div>
     <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
     <button class="btn btn-danger btn-sm" onclick="deleteMatch()">Eliminar partido seleccionado</button>
-  </div>
-</div>
-<div id="winnerModal" class="modal">
-  <div class="modal-box">
-    <div style="font-size:3.5rem;margin-bottom:8px;">🏆</div>
-    <div style="font-size:.85rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Campeón de la Tarde</div>
-    <div id="winName" class="winner"></div>
-    <div id="winScore" style="font-weight:700;"></div>
-    <div id="winQuote" class="quote"></div>
-    <button class="btn btn-outline" onclick="toggleModal('winnerModal',false)">Cerrar</button>
   </div>
 </div>
 <div id="newMatchModal" class="modal">
@@ -196,7 +185,7 @@ tr:last-child td{border-bottom:none}
 <script>
 const SUPABASE_URL='https://ihclmujluncxhamwitke.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_ZXIHIzVBFmjgdwxS-6zOaA_djTCpQh6';
-const RECORD_ID=2,BACKUP_KEY='porra_copa_backup',NAME_KEY='porra_express_my_name';
+const RECORD_ID=2,BACKUP_KEY='porra_copa_backup',NAME_KEY='porra_express_my_name',MAX_GOALS=9;
 const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)||null;
 const emptyMatch=()=>({id:'copa-actual',round:'',home:'LOCAL',away:'VISITANTE',kickoffAt:'',locked:false,manualOverride:false,realHome:'',realAway:'',predictions:{}});
 let data={members:["ANTONIO","JUANMA","MIGUEL","DAVID","QUINO","JULIAN","PABLO","RAFAEL","JOAQUIN","CONCHA","JOSE LUIS","MARIOLA"],activeMatchId:'copa-actual',matches:[emptyMatch()]};
@@ -210,11 +199,25 @@ const canEdit=(member,m)=>Boolean(m)&&!isLocked(m)&&(isAdmin||(myName&&member===
 const setStatus=(ok,txt)=>{document.getElementById('dot').className='dot'+(ok?'':' local');document.getElementById('syncText').textContent=txt};
 const toggleModal=(id,show)=>document.getElementById(id).classList.toggle('show',show);
 const tapAdmin=()=>{taps++;clearTimeout(tapTimer);tapTimer=setTimeout(()=>taps=0,1400);if(taps>=5){taps=0;isAdmin=!isAdmin;render()}};
+function clampGoal(val){
+  const s=String(val??'').trim();
+  if(s==='')return '';
+  const n=parseInt(s,10);
+  if(isNaN(n))return '';
+  return String(Math.min(MAX_GOALS,Math.max(0,n)));
+}
 
 function normalize(){
   if(!Array.isArray(data.members))data.members=[];
   if(!Array.isArray(data.matches)||!data.matches.length)data.matches=[emptyMatch()];
-  data.matches.forEach(m=>{m.predictions=m.predictions||{};Object.keys(m.predictions).forEach(n=>{if(!data.members.includes(n))data.members.push(n)})});
+  data.matches.forEach(m=>{
+    m.realHome=clampGoal(m.realHome);m.realAway=clampGoal(m.realAway);
+    m.predictions=m.predictions||{};
+    Object.entries(m.predictions).forEach(([n,p])=>{
+      if(!data.members.includes(n))data.members.push(n);
+      if(p){p.h=clampGoal(p.h);p.a=clampGoal(p.a)}
+    });
+  });
 }
 
 function ptsCalc(pH,pA,rH,rA){
@@ -304,7 +307,7 @@ function render(){
     const cls=pts===5?'p5':pts===3?'p3':pts===1?'p1':'';
     const mine=myName&&member===myName?'<span class="mine">Tú</span>':'';
     const cell=canEdit(member,m)
-      ?`<div class="pred-box"><input type="number" min="0" max="20" value="${pred.h??''}" placeholder="-" onchange="setPred('${member}','h',this.value)"><span>-</span><input type="number" min="0" max="20" value="${pred.a??''}" placeholder="-" onchange="setPred('${member}','a',this.value)"></div>`
+      ?`<div class="pred-box"><input type="number" min="0" max="9" value="${pred.h??''}" placeholder="-" onchange="setPred('${member}','h',this.value)"><span>-</span><input type="number" min="0" max="9" value="${pred.a??''}" placeholder="-" onchange="setPred('${member}','a',this.value)"></div>`
       :`<span class="pred-pill">${pred.h!==''&&pred.a!==''?`${pred.h} - ${pred.a}`:'-'}</span>`;
     return`<tr><td class="name">${member}${mine}</td><td style="text-align:center;">${cell}</td><td style="text-align:center;"><span class="badge ${cls}">${pts===null?'-':pts+' pts'}</span></td></tr>`;
   }).join('');
@@ -318,11 +321,72 @@ function render(){
   document.getElementById('membersList').innerHTML=alpha.map(n=>`<span style="background:#F3F4F6;padding:5px 10px;border-radius:20px;font-size:.8rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;">${n}<span class="admin-only" style="color:#EF4444;cursor:pointer;" onclick="removeMember('${n}')">✕</span></span>`).join('');
 }
 
+function rrect(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+
+function drawSection(ctx,y,title,subtitle,headers,rows,limit=12){
+  const W=720,pad=32,rowH=48,list=rows.slice(0,limit);
+  const h=74+(list.length||1)*rowH+20;
+  ctx.fillStyle='#FFF';rrect(ctx,pad,y,W-pad*2,h,16);ctx.fill();
+  ctx.fillStyle='#111827';ctx.font='800 22px sans-serif';ctx.textAlign='left';ctx.fillText(title,pad+20,y+36);
+  ctx.fillStyle='#6B7280';ctx.font='600 15px sans-serif';ctx.textAlign='right';ctx.fillText(subtitle,W-pad-20,y+36);
+  ctx.strokeStyle='#E5E7EB';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pad+20,y+52);ctx.lineTo(W-pad-20,y+52);ctx.stroke();
+  let cy=y+84;
+  if(!list.length){ctx.fillStyle='#6B7280';ctx.font='600 17px sans-serif';ctx.textAlign='center';ctx.fillText('Sin datos todavía',W/2,cy+6);return y+h+20}
+  list.forEach((r,i)=>{
+    if(i>0){ctx.strokeStyle='#F3F4F6';ctx.beginPath();ctx.moveTo(pad+20,cy-28);ctx.lineTo(W-pad-20,cy-28);ctx.stroke()}
+    ctx.fillStyle=i===0?'#FEF3C7':i===1?'#E5E7EB':i===2?'#FFEDD5':'#F3F4F6';
+    rrect(ctx,pad+20,cy-20,34,34,17);ctx.fill();
+    ctx.fillStyle='#111827';ctx.font='800 15px sans-serif';ctx.textAlign='center';ctx.fillText(String(i+1),pad+37,cy+3);
+    ctx.textAlign='left';ctx.font='700 18px sans-serif';ctx.fillText(r.left,pad+66,cy+4);
+    ctx.fillStyle='#374151';ctx.font='700 16px sans-serif';ctx.textAlign='center';ctx.fillText(r.mid,W-pad-145,cy+4);
+    ctx.fillStyle='#9E0013';ctx.font='800 18px sans-serif';ctx.textAlign='right';ctx.fillText(r.right,W-pad-20,cy+4);
+    cy+=rowH;
+  });
+  return y+h+20;
+}
+
+async function exportShot(mode){
+  if(!isAdmin)return;
+  const m=activeMatch();if(!m)return;
+  const W=720,pad=32,includeMatch=mode==='match'||mode==='mixed',includeGen=mode==='general'||mode==='mixed';
+  const mRows=matchRows(m).filter(r=>r.pred.h!==''&&r.pred.a!=='').map(r=>({left:r.member,mid:`${r.pred.h} - ${r.pred.a}`,right:r.pts===null?'-':`${r.pts} pts`}));
+  const gRows=generalRows().map(r=>({left:r.member,mid:`${r.pj} PJ`,right:`${r.pts} pts`}));
+  const estH=190+(includeMatch?110+Math.max(1,Math.min(12,mRows.length))*48:0)+(includeGen?110+Math.max(1,Math.min(12,gRows.length))*48:0);
+  const c=document.createElement('canvas');c.width=W;c.height=estH;
+  const ctx=c.getContext('2d');
+  const grad=ctx.createLinearGradient(0,0,W,165);grad.addColorStop(0,'#D4001A');grad.addColorStop(1,'#9E0013');
+  ctx.fillStyle='#F4F5F7';ctx.fillRect(0,0,W,estH);
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W,165);
+  ctx.fillStyle='#FFF';ctx.font='900 32px sans-serif';ctx.textAlign='center';ctx.fillText('PORRA EXPRESS',W/2,58);
+  const res=(m.realHome!==''&&m.realAway!=='')?`${m.realHome} : ${m.realAway}`:'VS';
+  ctx.font='800 24px sans-serif';ctx.fillText(`${m.home}  ${res}  ${m.away}`,W/2,102);
+  ctx.fillStyle='rgba(255,255,255,.88)';ctx.font='700 16px sans-serif';
+  const tag=mode==='match'?'Pronósticos del partido':mode==='general'?'Clasificación general':'Partido + General';
+  ctx.fillText(`${tag}${m.round?' · '+m.round:''}`,W/2,136);
+  let y=188;
+  if(includeMatch)y=drawSection(ctx,y,'Pronósticos y Puntos',`${mRows.length} con pronóstico`,null,mRows);
+  if(includeGen)y=drawSection(ctx,y,'Clasificación General',`${data.matches.length} partidos`,null,gRows);
+  const finalC=document.createElement('canvas');finalC.width=W;finalC.height=Math.max(240,y+12);
+  finalC.getContext('2d').drawImage(c,0,0);
+  const fname=`porra-${mode}-${Date.now()}.png`;
+  finalC.toBlob(async blob=>{
+    if(!blob)return;
+    const file=new File([blob],fname,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:'Porra Express'});return}catch{}
+    }
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=fname;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  },'image/png');
+}
+
 function joinAndPredict(){
   const m=activeMatch();if(!m||isLocked(m))return alert('Porra cerrada para este partido.');
   const name=document.getElementById('qjName').value.trim().toUpperCase();
-  const h=document.getElementById('qjHome').value.trim(),a=document.getElementById('qjAway').value.trim();
-  if(!name||h===''||a==='')return alert('Completa nombre y resultado.');
+  const h=clampGoal(document.getElementById('qjHome').value),a=clampGoal(document.getElementById('qjAway').value);
+  if(!name||h===''||a==='')return alert('Completa nombre y resultado (0 a 9).');
   m.predictions=m.predictions||{};
   if(m.predictions[name]&&!isAdmin&&myName&&myName!==name)return alert('Ese participante ya ha pronosticado en este partido.');
   if(!data.members.includes(name))data.members.push(name);
@@ -331,10 +395,9 @@ function joinAndPredict(){
   document.getElementById('qjHome').value='';document.getElementById('qjAway').value='';
   save(true);
 }
-function setScore(side,val){if(!isAdmin)return;activeMatch()[side==='home'?'realHome':'realAway']=val;save(true)}
-function clearScore(){if(!isAdmin)return;const m=activeMatch();m.realHome='';m.realAway='';save(true)}
+function setScore(side,val){if(!isAdmin)return;activeMatch()[side==='home'?'realHome':'realAway']=clampGoal(val);save(true)}
 function setField(k,v){if(!isAdmin)return;activeMatch()[k]=v.trim();save(true)}
-function setPred(member,side,val){const m=activeMatch();if(!canEdit(member,m))return render();m.predictions[member]=m.predictions[member]||{h:'',a:''};m.predictions[member][side]=val;save(true)}
+function setPred(member,side,val){const m=activeMatch();if(!canEdit(member,m))return render();m.predictions[member]=m.predictions[member]||{h:'',a:''};m.predictions[member][side]=clampGoal(val);save(true)}
 function toggleLock(){if(!isAdmin)return;const m=activeMatch();m.locked=!isLocked(m);m.manualOverride=true;save(true)}
 function setKickoff(v){if(!isAdmin)return;const m=activeMatch();m.kickoffAt=v||'';m.manualOverride=false;const ms=Date.parse(m.kickoffAt);m.locked=!isNaN(ms)&&Date.now()>=ms;save(true)}
 function changeMatch(){data.activeMatchId=document.getElementById('matchSelect').value;const m=activeMatch();if(isLocked(m))m.locked=true;save(true)}
@@ -357,17 +420,6 @@ function removeMember(n){
   data.matches.forEach(m=>{if(m.predictions)delete m.predictions[n]});
   if(myName===n){myName='';localStorage.removeItem(NAME_KEY);document.getElementById('qjName').value=''}
   save(true);
-}
-function announceWinner(){
-  const m=activeMatch();
-  if(m.realHome===''||m.realAway==='')return alert('Introduce primero el resultado final.');
-  let max=-1,win=[];
-  data.members.forEach(n=>{const p=m.predictions?.[n];if(p?.h!==''&&p?.a!==''){const pt=ptsCalc(p.h,p.a,m.realHome,m.realAway);if(pt>max){max=pt;win=[n]}else if(pt===max&&pt>0)win.push(n)}});
-  document.getElementById('winName').textContent=max<=0||!win.length?'NADIE ACERTÓ':win.join(' y ');
-  document.getElementById('winScore').textContent=max<=0||!win.length?'0 puntos para todos':`Campeón con ${max} pts (${m.home} ${m.realHome}-${m.realAway} ${m.away})`;
-  document.getElementById('winQuote').textContent=max<=0||!win.length?'“Hoy toca ronda para ahogar las penas.”':'“Ojo clínico puro. Hoy invita el que menos puntos haya sacado.”';
-  if(max>0&&win.length&&typeof confetti==='function')confetti({particleCount:100,spread:70,origin:{y:.6}});
-  toggleModal('winnerModal',true);
 }
 setInterval(()=>{const m=activeMatch();if(m&&isLocked(m)&&!m.locked){m.locked=true;save(true)}else render()},30000);
 document.addEventListener('DOMContentLoaded',load);
