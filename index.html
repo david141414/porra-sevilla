@@ -369,9 +369,14 @@
             <div class="section-title">Capturas para WhatsApp (Admin)</div>
             <div class="add-participant-box">
                 <select id="waMatchSelect"></select>
-                <button class="main-btn" onclick="renderWaCard('top12')">🏆 Top 12 en imagen</button>
-                <button class="main-btn" onclick="renderWaCard('match')">⚽ Top 12 Vista Partido</button>
-                <button class="main-btn" onclick="renderWaCard('general')">📊 Top 12 Vista General</button>
+                <select id="waTopLimitSelect" title="Tamaño del ranking">
+                    <option value="3">Top 3</option>
+                    <option value="5">Top 5</option>
+                    <option value="12" selected>Top 12</option>
+                </select>
+                <button class="main-btn" onclick="renderWaCard('top12')">🏆 Top en imagen</button>
+                <button class="main-btn" onclick="renderWaCard('match')">⚽ Vista Partido</button>
+                <button class="main-btn" onclick="renderWaCard('general')">📊 Vista General</button>
                 <button class="main-btn" onclick="renderWaCard('mixed')">🔀 Vista Mixto</button>
                 <button class="main-btn" style="background:#1b5e20;" onclick="copyWaSummary()">📋 Copiar resumen</button>
             </div>
@@ -680,6 +685,7 @@ function getMatchTag(matchId) {
 function renderWaCard(mode) {
     if (!isAdminMode) return;
     const matchId = document.getElementById("waMatchSelect")?.value || matches[0]?.id;
+    const topLimit = parseInt(document.getElementById("waTopLimitSelect")?.value || "12", 10);
     const { match, tag } = getMatchTag(matchId);
 
     const evalData = getEvaluatedData();
@@ -687,33 +693,40 @@ function renderWaCard(mode) {
         (b.totalGeneral - a.totalGeneral) ||
         (b.totalExact - a.totalExact) ||
         a.name.localeCompare(b.name);
-    const ranked = [...evalData].sort(sortRule).slice(0, 12);
+    const ranked = [...evalData].sort(sortRule).slice(0, topLimit);
 
     // Rótulo limpio: 'general' nunca incluye el último partido seleccionado
-    let subtitle = "Clasificación General · Top 12";
-    let titleText = "Top 12 Vista General";
+    let subtitle = `Clasificación General · Top ${topLimit}`;
+    let titleText = `Top ${topLimit} Vista General`;
     if (mode === "top12") {
-        subtitle = "Clasificación General · Top 12";
-        titleText = "Top 12 en imagen";
+        subtitle = `Clasificación General · Top ${topLimit}`;
+        titleText = `Top ${topLimit} en imagen`;
     } else if (mode === "match") {
         const res = (match && match.loc !== "" && match.vis !== "") ? `${match.loc}-${match.vis}` : "Pendiente";
-        subtitle = `${tag} ${match.localAbbr}-${match.visAbbr} (${res}) · Top 12`;
-        titleText = `Top 12 Vista Partido (${tag})`;
+        subtitle = `${tag} ${match.localAbbr}-${match.visAbbr} (${res}) · Top ${topLimit}`;
+        titleText = `Top ${topLimit} Vista Partido (${tag})`;
     } else if (mode === "mixed") {
         const res = (match && match.loc !== "" && match.vis !== "") ? `${match.loc}-${match.vis}` : "Pendiente";
-        subtitle = `General + ${tag} ${match.localAbbr}-${match.visAbbr} (${res})`;
-        titleText = `Vista Mixto (${tag})`;
+        subtitle = `General + ${tag} ${match.localAbbr}-${match.visAbbr} (${res}) · Top ${topLimit}`;
+        titleText = `Vista Mixto Top ${topLimit} (${tag})`;
     }
 
     const canvas = document.getElementById("waCanvas");
     const ctx = canvas.getContext("2d");
-    const W = canvas.width, H = canvas.height;
+    const W = canvas.width;
+
+    // Ajuste dinámico de altura para Top 3, 5 o 12
+    const headerH = 175;
+    const footerH = 85;
+    const rowH = 84;
+    const dynamicH = Math.max(520, headerH + 60 + (ranked.length * rowH) + footerH);
+    canvas.height = dynamicH;
 
     ctx.fillStyle = "#f4f6f9";
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, W, dynamicH);
 
     ctx.fillStyle = "#8B0000";
-    ctx.fillRect(0, 0, W, 175);
+    ctx.fillRect(0, 0, W, headerH);
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 46px sans-serif";
     ctx.fillText("PORRA (26-27) · DGN", 48, 78);
@@ -755,12 +768,12 @@ function renderWaCard(mode) {
             ctx.fillText(`${p.totalGeneral} pts`, W - 68, y);
         }
         ctx.textAlign = "left";
-        y += 84;
+        y += rowH;
     });
 
     ctx.fillStyle = "#666";
     ctx.font = "24px sans-serif";
-    ctx.fillText("porra.fernandez.click · Desempate: plenos (6p)", 48, H - 44);
+    ctx.fillText("porra.fernandez.click · Desempate: plenos (6p)", 48, dynamicH - 34);
 
     document.getElementById("waCardTitle").innerText = titleText;
     document.getElementById("waCardPreviewWrap").style.display = "block";
@@ -778,6 +791,7 @@ function copyWaSummary() {
     if (!isAdminMode) return;
     const matchId = document.getElementById("waMatchSelect")?.value || matches[0]?.id;
     const { match, tag } = getMatchTag(matchId);
+
     const evalData = getEvaluatedData().sort((a, b) =>
         (b.totalGeneral - a.totalGeneral) ||
         (b.totalExact - a.totalExact) ||
@@ -788,6 +802,30 @@ function copyWaSummary() {
         ? `${match.localAbbr} ${match.loc}-${match.vis} ${match.visAbbr}`
         : `${match.localAbbr}-${match.visAbbr}`;
 
+    const hasMatchResult = match && match.loc !== "" && match.vis !== "";
+    const matchScores = participants.map(p => {
+        const pr = p.preds?.[match?.id] || ["", ""];
+        const pts = hasMatchResult
+            ? calculateMatchPoints(pr[0], pr[1], match.loc, match.vis, match.sevIsLocal)
+            : 0;
+        const predTxt = (pr[0] !== "" && pr[1] !== "") ? `${pr[0]}-${pr[1]}` : "-";
+        return { name: p.name, pts, predTxt };
+    });
+
+    const maxPts = Math.max(0, ...matchScores.map(x => x.pts));
+    const jornadaLeaders = hasMatchResult && maxPts > 0
+        ? matchScores.filter(x => x.pts === maxPts).sort((a, b) => a.name.localeCompare(b.name))
+        : [];
+
+    const jornadaBlock = hasMatchResult
+        ? (jornadaLeaders.length > 0
+            ? [
+                `🔥 *Mayor puntuación en ${tag} (${maxPts} pts):*`,
+                ...jornadaLeaders.map(x => `• *${x.name}* (${x.predTxt})`)
+              ]
+            : [`🔥 *${tag}:* Sin aciertos puntuables.`])
+        : [`🔥 *${tag}:* Resultado aún pendiente.`];
+
     const topLines = evalData.slice(0, 5).map((p, idx) => {
         const medal = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"][idx];
         return `${medal} *${p.name}* — ${p.totalGeneral} pts (${p.totalExact} plenos)`;
@@ -796,6 +834,8 @@ function copyWaSummary() {
     const msg = [
         `⚽ *PORRA DGN (26-27) · Cierre ${tag}*`,
         `Resultado: *${resTxt}*`,
+        ``,
+        ...jornadaBlock,
         ``,
         `*Top 5 General:*`,
         ...topLines,
