@@ -4,241 +4,65 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PORRA (26-27)</title>
-    <!-- Cargamos la librería oficial de Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        :root {
-            --primary: #8B0000;
-            --primary-dark: #600000;
-            --bg-light: #fdf3f3;
-            --text-dark: #222222;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: #f4f6f9;
-            color: var(--text-dark);
-            margin: 0;
-            padding: 10px;
-            line-height: 1.4;
-        }
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-            background: #ffffff;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            overflow: hidden;
-        }
-        header {
-            background-color: var(--primary);
-            color: #ffffff;
-            padding: 15px 20px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
-        .header-left {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-        header img.logo-pena {
-            height: 60px; 
-            width: 60px;
-            object-fit: contain;
-            background-color: #ffffff;
-            padding: 2px;
-            border-radius: 50px;
-        }
-        .header-titles {
-            text-align: left;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-        header h1 {
-            margin: 0 0 3px 0;
-            font-size: 20px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            cursor: pointer;
-        }
+        :root { --primary: #8B0000; --primary-dark: #600000; --bg-light: #fdf3f3; --text-dark: #222222; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f4f6f9; color: var(--text-dark); margin: 0; padding: 10px; line-height: 1.4; }
+        .container { max-width: 1400px; margin: 0 auto; background: #fff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow: hidden; }
+        header { background: var(--primary); color: #fff; padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        header img.logo-pena { height: 60px; width: 60px; object-fit: contain; background: #fff; padding: 2px; border-radius: 50px; }
+        .header-titles { text-align: left; user-select: none; -webkit-tap-highlight-color: transparent; }
+        header h1 { margin: 0 0 3px 0; font-size: 20px; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; }
         header p { margin: 0; font-size: 12px; opacity: 0.9; }
-        .admin-badge-pill {
-            display: none;
-            margin-left: 8px;
-            background: rgba(255, 255, 255, 0.2);
-            border: 1px solid rgba(255, 255, 255, 0.45);
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 10px;
-            font-weight: bold;
-            vertical-align: middle;
-        }
-        body.admin-mode .admin-badge-pill {
-            display: inline-block;
-        }
-        .header-right {
-            display: flex;
-            align-items: center;
-        }
-        .escudo-link img {
-            height: 27px;
-            width: 27px;
-            object-fit: contain;
-            padding: 4px;
-            background: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            border-radius: 6px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.4);
-            transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
-            cursor: pointer;
-        }
-        .escudo-link img:hover {
-            transform: translateY(-2px);
-            background: rgba(255, 255, 255, 0.25);
-            box-shadow: 0 3px 6px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.6);
-        }
-        .top-action-bar {
-            background: #fff8f8;
-            padding: 8px 20px;
-            border-bottom: 1px solid #ddd;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            font-size: 12px;
-            color: #555;
-        }
-        .top-action-bar.err {
-            background: #fef2f2;
-            color: #991b1b;
-            border-bottom-color: #fecaca;
-        }
-        .sync-status {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            min-width: 0;
-            font-weight: 700;
-        }
-        .sync-dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background: #10b981;
-            flex-shrink: 0;
-        }
+        .admin-badge-pill { display: none; margin-left: 8px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.45); padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: bold; vertical-align: middle; }
+        body.admin-mode .admin-badge-pill { display: inline-block; }
+        .escudo-link img { height: 27px; width: 27px; object-fit: contain; padding: 4px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 6px; transition: transform 0.2s, background 0.2s; cursor: pointer; }
+        .escudo-link img:hover { transform: translateY(-2px); background: rgba(255,255,255,0.25); }
+        .top-action-bar { background: #fff8f8; padding: 8px 20px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 5px rgba(0,0,0,0.05); font-size: 12px; color: #555; }
+        .top-action-bar.err { background: #fef2f2; color: #991b1b; border-bottom-color: #fecaca; }
+        .sync-status { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 700; }
+        .sync-dot { width: 9px; height: 9px; border-radius: 50%; background: #10b981; flex-shrink: 0; }
         .sync-dot.local { background: #f59e0b; }
         .sync-dot.err { background: #dc2626; }
-        .admin-only {
-            display: none !important;
-        }
-        body.admin-mode .admin-only {
-            display: inline-flex !important;
-        }
-        body.admin-mode .admin-only-block {
-            display: block !important;
-        }
-        .admin-only-block {
-            display: none !important;
-        }
-        .tabs {
-            display: flex;
-            background: #e9ecef;
-            border-bottom: 2px solid #ddd;
-            overflow-x: auto;
-        }
-        .tab-btn {
-            flex: 1;
-            padding: 12px;
-            text-align: center;
-            background: #e9ecef;
-            border: none;
-            font-weight: bold;
-            cursor: pointer;
-            font-size: 13px;
-            color: #555;
-            white-space: nowrap;
-        }
-        .tab-btn.active { background: #ffffff; color: var(--primary); border-bottom: 3px solid var(--primary); }
+        .admin-only, .admin-only-block { display: none !important; }
+        body.admin-mode .admin-only { display: inline-flex !important; }
+        body.admin-mode .admin-only-block { display: block !important; }
+        .tabs { display: flex; background: #e9ecef; border-bottom: 2px solid #ddd; overflow-x: auto; }
+        .tab-btn { flex: 1; padding: 12px; text-align: center; background: #e9ecef; border: none; font-weight: bold; cursor: pointer; font-size: 13px; color: #555; white-space: nowrap; }
+        .tab-btn.active { background: #fff; color: var(--primary); border-bottom: 3px solid var(--primary); }
         .tab-content { display: none; padding: 15px; }
         .tab-content.active { display: block; }
         .rules-card { background: #fff8f8; border-left: 4px solid var(--primary); padding: 12px 16px; margin: 10px 0 15px 0; font-size: 13px; border-radius: 4px; }
         .rules-card ul { margin: 5px 0 0 20px; padding: 0; }
-        .rules-card li { margin-bottom: 4px; }
-
-        /* Insignias de puntos de colores */
-        .badge-points {
-            display: inline-block;
-            padding: 1px 6px;
-            border-radius: 4px;
-            font-weight: bold;
-            font-size: 11px;
-            margin-left: 4px;
-        }
-        .badge-6 { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-        .badge-4 { background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
-        .badge-2 { background-color: #cce5ff; color: #004085; border: 1px solid #b8daff; }
-        .badge-10 { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-
+        .badge-points { display: inline-block; padding: 1px 6px; border-radius: 4px; font-weight: bold; font-size: 11px; margin-left: 4px; }
+        .badge-6, .badge-10, .points-6, .points-10 { background: #d4edda !important; color: #155724; border: 1px solid #c3e6cb; }
+        .badge-4, .points-4 { background: #fff3cd !important; color: #856404; border: 1px solid #ffeeba; }
+        .badge-2, .points-2 { background: #cce5ff !important; color: #004085; border: 1px solid #b8daff; }
+        .points-0 { background: #f8f9fa !important; color: #6c757d; }
         .section-title { font-size: 16px; color: var(--primary); margin: 20px 0 10px 0; font-weight: bold; border-bottom: 2px solid var(--primary); padding-bottom: 4px; }
         .add-participant-box { background: #f1f3f5; padding: 12px 15px; border-radius: 6px; margin-bottom: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-        .add-participant-box input[type="text"] { padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; text-transform: uppercase; }
-        .add-participant-box select { padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; background: #fff; }
-        .participant-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: #f1f3f5;
-            border: 1px solid #ddd;
-            border-radius: 999px;
-            padding: 4px 10px;
-            font-size: 12px;
-            font-weight: bold;
-        }
-        .participant-chip button {
-            background: transparent;
-            border: none;
-            color: var(--primary);
-            font-weight: bold;
-            cursor: pointer;
-            padding: 0 2px;
-            font-size: 13px;
-            line-height: 1;
-        }
-        .participant-chip button:hover { color: #000; }
+        .add-participant-box input[type="text"], .add-participant-box select { padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; background: #fff; }
+        .add-participant-box input[type="text"] { text-transform: uppercase; }
+        .participant-chip { display: inline-flex; align-items: center; gap: 6px; background: #f1f3f5; border: 1px solid #ddd; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: bold; }
+        .participant-chip button { background: transparent; border: none; color: var(--primary); font-weight: bold; cursor: pointer; padding: 0 2px; font-size: 13px; line-height: 1; }
         .table-responsive { width: 100%; overflow-x: auto; margin-bottom: 20px; }
         table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
         th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: center; }
-        th { background-color: var(--primary); color: white; font-weight: bold; }
-        tr:nth-child(even) { background-color: #fafafa; }
-        .name-col { text-align: left; font-weight: bold; background-color: #f4f4f4; position: sticky; left: 0; z-index: 2; }
+        th { background: var(--primary); color: #fff; font-weight: bold; }
+        tr:nth-child(even) { background: #fafafa; }
+        .name-col { text-align: left; font-weight: bold; background: #f4f4f4; position: sticky; left: 0; z-index: 2; }
         th.name-col { z-index: 3; }
-        .real-sticky-col { text-align: left; font-weight: bold; background-color: #ffe6e6 !important; color: var(--primary); position: sticky; left: 0; z-index: 2; }
+        .real-sticky-col, .real-score-cell, .real-score-input { background: #ffe6e6 !important; font-weight: bold; }
+        .real-sticky-col { text-align: left; color: var(--primary); position: sticky; left: 0; z-index: 2; }
+        .real-score-cell { font-family: monospace; }
         input[type="number"] { width: 35px; text-align: center; padding: 3px; border: 1px solid #ccc; border-radius: 3px; }
-        button.main-btn, label.main-btn { background-color: var(--primary); color: white; border: none; padding: 8px 14px; font-size: 13px; border-radius: 4px; cursor: pointer; font-weight: bold; display: inline-flex; align-items: center; gap: 5px; }
-        button.main-btn:hover, label.main-btn:hover { background-color: var(--primary-dark); }
-        .total-col { font-weight: bold; color: var(--primary); background-color: #fdf3f3; }
+        button.main-btn, label.main-btn { background: var(--primary); color: #fff; border: none; padding: 8px 14px; font-size: 13px; border-radius: 4px; cursor: pointer; font-weight: bold; display: inline-flex; align-items: center; gap: 5px; }
+        button.main-btn:hover, label.main-btn:hover { background: var(--primary-dark); }
+        .total-col { font-weight: bold; color: var(--primary); background: #fdf3f3; }
         .winner-badge { background: #ffc107; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 5px; }
         .pred-cell { padding: 4px 6px; font-family: monospace; font-size: 11px; }
         .pred-content { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 3px 6px; border-radius: 4px; font-weight: bold; }
-        .real-score-cell { background-color: #ffe6e6; font-weight: bold; font-family: monospace; }
-        .real-score-input { background-color: #ffe6e6; font-weight: bold; }
-
-        /* Colores de acierto partidos */
-        .points-6 { background-color: #d4edda !important; color: #155724; border: 1px solid #c3e6cb; }
-        .points-4 { background-color: #fff3cd !important; color: #856404; border: 1px solid #ffeeba; }
-        .points-2 { background-color: #cce5ff !important; color: #004085; border: 1px solid #b8daff; }
-        .points-0 { background-color: #f8f9fa !important; color: #6c757d; }
-        .points-10 { background-color: #d4edda !important; color: #155724; border: 1px solid #c3e6cb; }
-
-        /* Modal PIN (estilo Porra Express) */
         .modal { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000; backdrop-filter: blur(3px); }
         .modal.show { display: flex; }
         .modal-box { background: #fff; border-radius: 14px; max-width: 400px; width: 100%; padding: 22px 20px; text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,.25); }
@@ -248,7 +72,6 @@
     </style>
 </head>
 <body>
-
 <div class="container">
     <header>
         <div class="header-left">
@@ -266,10 +89,7 @@
     </header>
 
     <div id="syncBar" class="top-action-bar">
-        <div class="sync-status">
-            <span id="syncDot" class="sync-dot local"></span>
-            <span id="lastUpdate">Iniciando...</span>
-        </div>
+        <div class="sync-status"><span id="syncDot" class="sync-dot local"></span><span id="lastUpdate">Iniciando...</span></div>
         <div style="display:flex; gap:8px; align-items:center;">
             <button class="main-btn admin-only" onclick="saveToSupabase()">💾 Guardar y Sincronizar en la Nube</button>
             <button class="main-btn" style="background:#555;" onclick="cargarDatosSupabase()">🔄 Recargar</button>
@@ -283,54 +103,11 @@
 
     <div id="clasificacion" class="tab-content active">
         <div class="section-title">1. Clasificación 1ª Vuelta</div>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>POS</th>
-                        <th style="text-align: left;">PARTICIPANTE</th>
-                        <th>Ptos Partidos</th>
-                        <th>Pronóstico posición</th>
-                        <th>Ptos Posición</th>
-                        <th class="total-col">TOTAL 1ª VUELTA</th>
-                    </tr>
-                </thead>
-                <tbody id="clasifV1Body"></tbody>
-            </table>
-        </div>
-
+        <div class="table-responsive"><table><thead><tr><th>POS</th><th style="text-align:left;">PARTICIPANTE</th><th>Ptos Partidos</th><th>Pronóstico posición</th><th>Ptos Posición</th><th class="total-col">TOTAL 1ª VUELTA</th></tr></thead><tbody id="clasifV1Body"></tbody></table></div>
         <div class="section-title">2. Clasificación 2ª Vuelta</div>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>POS</th>
-                        <th style="text-align: left;">PARTICIPANTE</th>
-                        <th>Ptos Partidos</th>
-                        <th>Pronóstico posición</th>
-                        <th>Ptos Posición</th>
-                        <th class="total-col">TOTAL 2ª VUELTA</th>
-                    </tr>
-                </thead>
-                <tbody id="clasifV2Body"></tbody>
-            </table>
-        </div>
-
+        <div class="table-responsive"><table><thead><tr><th>POS</th><th style="text-align:left;">PARTICIPANTE</th><th>Ptos Partidos</th><th>Pronóstico posición</th><th>Ptos Posición</th><th class="total-col">TOTAL 2ª VUELTA</th></tr></thead><tbody id="clasifV2Body"></tbody></table></div>
         <div class="section-title">3. Clasificación General Total</div>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>POS</th>
-                        <th style="text-align: left;">PARTICIPANTE</th>
-                        <th>Total 1ª Vta</th>
-                        <th>Total 2ª Vta</th>
-                        <th class="total-col">TOTAL ACUMULADO</th>
-                    </tr>
-                </thead>
-                <tbody id="clasifTotalBody"></tbody>
-            </table>
-        </div>
+        <div class="table-responsive"><table><thead><tr><th>POS</th><th style="text-align:left;">PARTICIPANTE</th><th>Total 1ª Vta</th><th>Total 2ª Vta</th><th class="total-col">TOTAL ACUMULADO</th></tr></thead><tbody id="clasifTotalBody"></tbody></table></div>
     </div>
 
     <div id="pronosticos" class="tab-content">
@@ -338,12 +115,8 @@
         <div class="table-responsive">
             <table id="tablePreds">
                 <thead>
-                    <tr id="predsHeaderRow">
-                        <th class="name-col">PARTICIPANTE</th>
-                    </tr>
-                    <tr id="predsRealRow">
-                        <td class="real-sticky-col">RESULTADO REAL</td>
-                    </tr>
+                    <tr id="predsHeaderRow"><th class="name-col">PARTICIPANTE</th></tr>
+                    <tr id="predsRealRow"><td class="real-sticky-col">RESULTADO REAL</td></tr>
                 </thead>
                 <tbody id="predsBody"></tbody>
             </table>
@@ -353,16 +126,8 @@
         <div class="table-responsive">
             <table>
                 <thead>
-                    <tr>
-                        <th class="name-col">PARTICIPANTE</th>
-                        <th>Primera vuelta</th>
-                        <th>Segunda vuelta</th>
-                    </tr>
-                    <tr style="background-color: #ffe6e6;">
-                        <td style="font-weight: bold; text-align: left;">RESULTADO REAL</td>
-                        <td id="realPosV1Cell" style="font-weight: bold; color: var(--primary);">-</td>
-                        <td id="realPosV2Cell" style="font-weight: bold; color: var(--primary);">-</td>
-                    </tr>
+                    <tr><th class="name-col">PARTICIPANTE</th><th>Primera vuelta</th><th>Segunda vuelta</th></tr>
+                    <tr style="background:#ffe6e6;"><td style="font-weight:bold; text-align:left;">RESULTADO REAL</td><td id="realPosV1Cell" style="font-weight:bold; color:var(--primary);">-</td><td id="realPosV2Cell" style="font-weight:bold; color:var(--primary);">-</td></tr>
                 </thead>
                 <tbody id="standingsPredsBody"></tbody>
             </table>
@@ -374,10 +139,7 @@
                 <input type="text" id="extraMatchLabel" maxlength="12" placeholder="ETIQUETA (EJ: COP1)" style="width:140px;">
                 <input type="text" id="extraMatchLocal" maxlength="10" placeholder="LOCAL (EJ: SEV)" style="width:110px;">
                 <input type="text" id="extraMatchVis" maxlength="10" placeholder="VISITANTE (EJ: BET)" style="width:130px;">
-                <select id="extraMatchHalf">
-                    <option value="1">Suma a 1ª Vuelta</option>
-                    <option value="2">Suma a 2ª Vuelta</option>
-                </select>
+                <select id="extraMatchHalf"><option value="1">Suma a 1ª Vuelta</option><option value="2">Suma a 2ª Vuelta</option></select>
                 <button class="main-btn" onclick="addExtraMatch()">➕ Añadir Partido</button>
             </div>
             <div id="adminExtraMatchesChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:15px;"></div>
@@ -392,20 +154,13 @@
             <div class="section-title">Respaldo JSON (Admin)</div>
             <div class="add-participant-box">
                 <button class="main-btn" onclick="exportJsonBackup()">⬇️ Exportar JSON</button>
-                <label class="main-btn" style="background:#333;">
-                    ⬆️ Importar JSON
-                    <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" onchange="importJsonBackup(event)">
-                </label>
+                <label class="main-btn" style="background:#333;">⬆️ Importar JSON<input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" onchange="importJsonBackup(event)"></label>
             </div>
 
             <div class="section-title">Capturas para WhatsApp (Admin)</div>
             <div class="add-participant-box">
                 <select id="waMatchSelect"></select>
-                <select id="waTopLimitSelect" title="Tamaño del ranking">
-                    <option value="3">Top 3</option>
-                    <option value="5">Top 5</option>
-                    <option value="12" selected>Top 12</option>
-                </select>
+                <select id="waTopLimitSelect" title="Tamaño del ranking"><option value="3">Top 3</option><option value="5">Top 5</option><option value="12" selected>Top 12</option></select>
                 <button class="main-btn" onclick="renderWaCard('top12')">🏆 Top en imagen</button>
                 <button class="main-btn" onclick="renderWaCard('match')">⚽ Vista Partido</button>
                 <button class="main-btn" onclick="renderWaCard('general')">📊 Vista General</button>
@@ -420,9 +175,7 @@
                         <button class="main-btn" style="background:#555;" onclick="document.getElementById('waCardPreviewWrap').style.display='none'">Cerrar</button>
                     </div>
                 </div>
-                <div style="overflow-x:auto;">
-                    <canvas id="waCanvas" width="1080" height="1350" style="max-width:100%; height:auto; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,0.15);"></canvas>
-                </div>
+                <div style="overflow-x:auto;"><canvas id="waCanvas" width="1080" height="1350" style="max-width:100%; height:auto; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,0.15);"></canvas></div>
             </div>
 
             <div class="section-title">Acceso Admin (PIN)</div>
@@ -459,139 +212,73 @@
 <script>
 const SUPABASE_URL = 'https://ihclmujluncxhamwitke.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ZXIHIzVBFmjgdwxS-6zOaA_djTCpQh6';
-const RECORD_ID = 1;
-const BACKUP_KEY = 'porra_liga_backup_v1';
-const ADMIN_SESSION_KEY = 'porra_liga_admin_ok';
-const PIN_SALT = 'porra_liga_v1';
-const MAX_GOALS = 9;
-const MAX_TEXT = 30;
-
+const RECORD_ID = 1, BACKUP_KEY = 'porra_liga_backup_v1', ADMIN_SESSION_KEY = 'porra_liga_admin_ok', PIN_SALT = 'porra_liga_v1';
+const MAX_GOALS = 9, MAX_TEXT = 30;
+const TEAM_ABBRS = ["RAY","ATH","ATM","ESP","VAL","DEP","BAR","LEV","RMA","OSA","GET","ALA","BET","RSO","MAL","ELC","RAC","VIL","CEL"];
 const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
 
-let participants = [];
-let realStandings = { v1: "", v2: "" };
-let matches = [];
-let adminPinHash = "";
-const teamAbbreviations = [
-    "RAY", "ATH", "ATM", "ESP", "VAL", "DEP", "BAR", "LEV", "RMA", "OSA", 
-    "GET", "ALA", "BET", "RSO", "MAL", "ELC", "RAC", "VIL", "CEL"
-];
-
-const wantsAdminParam = new URLSearchParams(window.location.search).get('admin') === '1';
-let isAdminMode = false;
-let secretTapCount = 0;
-let secretTapTimer = null;
-let pinFailCount = 0;
-let pinLockUntil = 0;
-let pinMode = 'verify';
+let participants = [], realStandings = { v1: "", v2: "" }, matches = [], adminPinHash = "";
+const wantsAdminParam = new URLSearchParams(location.search).get('admin') === '1';
+let isAdminMode = false, secretTapCount = 0, secretTapTimer = null, pinFailCount = 0, pinLockUntil = 0, pinMode = 'verify';
 
 const cleanSpaces = s => String(s ?? '').replace(/\s+/g, ' ').trim();
-const capText = (val, upper = false) => {
-    const s = cleanSpaces(val).slice(0, MAX_TEXT);
-    return upper ? s.toUpperCase() : s;
-};
-const clampGoal = val => {
-    const s = String(val ?? '').trim();
-    if (s === '') return '';
-    const n = parseInt(s, 10);
-    if (isNaN(n)) return '';
-    return String(Math.min(MAX_GOALS, Math.max(0, n)));
-};
-const clampPos = val => {
-    const s = String(val ?? '').trim();
-    if (s === '') return '';
-    const n = parseInt(s, 10);
-    if (isNaN(n)) return '';
-    return String(Math.min(20, Math.max(1, n)));
-};
+const capText = (val, upper = false) => { const s = cleanSpaces(val).slice(0, MAX_TEXT); return upper ? s.toUpperCase() : s; };
+const clampNum = (val, min, max) => { const s = String(val ?? '').trim(); if (!s) return ''; const n = parseInt(s, 10); return Number.isNaN(n) ? '' : String(Math.min(max, Math.max(min, n))); };
+const clampGoal = v => clampNum(v, 0, MAX_GOALS);
+const clampPos = v => clampNum(v, 1, 20);
 const nowStr = () => new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const cmpName = (a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+const cmpStanding = (scoreKey, exactKey) => (a, b) => (b[scoreKey] - a[scoreKey]) || (b[exactKey] - a[exactKey]) || cmpName(a, b);
+const cmpGeneral = cmpStanding('totalGeneral', 'totalExact');
+const togglePinModal = show => document.getElementById('pinModal').classList.toggle('show', show);
 
 function setSyncStatus(mode, text) {
-    const bar = document.getElementById('syncBar');
-    const dot = document.getElementById('syncDot');
-    const label = document.getElementById('lastUpdate');
-    bar.classList.toggle('err', mode === 'err');
-    dot.className = 'sync-dot' + (mode === 'ok' ? '' : mode === 'err' ? ' err' : ' local');
-    label.textContent = text;
+    document.getElementById('syncBar').classList.toggle('err', mode === 'err');
+    document.getElementById('syncDot').className = 'sync-dot' + (mode === 'ok' ? '' : mode === 'err' ? ' err' : ' local');
+    document.getElementById('lastUpdate').textContent = text;
+}
+
+function inicializarPartidos() {
+    matches = Array.from({ length: 38 }, (_, i) => {
+        const opp = TEAM_ABBRS[i % 19], isHome = i % 2 === 0;
+        const local = isHome ? "SEV" : opp, visitor = isHome ? opp : "SEV";
+        return { id: `j${i + 1}`, name: `J${i + 1}: ${local} vs ${visitor}`, label: "", sevIsLocal: isHome, loc: "", vis: "", half: i < 19 ? 1 : 2, localAbbr: local, visAbbr: visitor, isExtra: false };
+    });
 }
 
 function normalizeState() {
     adminPinHash = typeof adminPinHash === 'string' ? adminPinHash.trim() : '';
-    realStandings = {
-        v1: clampPos(realStandings?.v1),
-        v2: clampPos(realStandings?.v2)
-    };
+    realStandings = { v1: clampPos(realStandings?.v1), v2: clampPos(realStandings?.v2) };
     if (!Array.isArray(matches) || !matches.length) inicializarPartidos();
 
     let leagueIdx = 0;
     matches = matches.map(m => {
         const isExtra = Boolean(m?.isExtra);
-        let localAbbr = capText(m?.localAbbr, true);
-        let visAbbr = capText(m?.visAbbr, true);
+        let localAbbr = capText(m?.localAbbr, true), visAbbr = capText(m?.visAbbr, true);
         let sevIsLocal = typeof m?.sevIsLocal === 'boolean' ? m.sevIsLocal : (localAbbr === 'SEV');
-
         if (!isExtra) {
-            const oppIdx = leagueIdx % 19;
-            const isHome = (leagueIdx % 2 === 0);
-            const oppAbbr = teamAbbreviations[oppIdx];
-            localAbbr = localAbbr || (isHome ? 'SEV' : oppAbbr);
-            visAbbr = visAbbr || (isHome ? oppAbbr : 'SEV');
+            const opp = TEAM_ABBRS[leagueIdx % 19], isHome = leagueIdx % 2 === 0;
+            localAbbr = localAbbr || (isHome ? 'SEV' : opp);
+            visAbbr = visAbbr || (isHome ? opp : 'SEV');
             sevIsLocal = typeof m?.sevIsLocal === 'boolean' ? m.sevIsLocal : isHome;
             leagueIdx++;
         }
-
-        const half = m?.half === 2 ? 2 : 1;
         const label = capText(m?.label || '', true);
-        return {
-            id: capText(m?.id || `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
-            name: capText(m?.name || `${label || 'PARTIDO'}: ${localAbbr} vs ${visAbbr}`),
-            label,
-            sevIsLocal,
-            loc: clampGoal(m?.loc),
-            vis: clampGoal(m?.vis),
-            half,
-            localAbbr: localAbbr || 'SEV',
-            visAbbr: visAbbr || 'RIV',
-            isExtra
-        };
+        return { id: capText(m?.id || `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`), name: capText(m?.name || `${label || 'PARTIDO'}: ${localAbbr} vs ${visAbbr}`), label, sevIsLocal, loc: clampGoal(m?.loc), vis: clampGoal(m?.vis), half: m?.half === 2 ? 2 : 1, localAbbr: localAbbr || 'SEV', visAbbr: visAbbr || 'RIV', isExtra };
     });
 
     const validIds = new Set(matches.map(m => m.id));
-    participants = (Array.isArray(participants) ? participants : [])
-        .map(p => {
-            const name = capText(p?.name, true);
-            if (!name) return null;
-            const cleanPreds = {};
-            validIds.forEach(id => {
-                const raw = p?.preds?.[id];
-                cleanPreds[id] = Array.isArray(raw)
-                    ? [clampGoal(raw[0]), clampGoal(raw[1])]
-                    : ['', ''];
-            });
-            return {
-                name,
-                v1: clampPos(p?.v1),
-                v2: clampPos(p?.v2),
-                preds: cleanPreds
-            };
-        })
-        .filter(Boolean);
+    participants = (Array.isArray(participants) ? participants : []).map(p => {
+        const name = capText(p?.name, true);
+        if (!name) return null;
+        const preds = {};
+        validIds.forEach(id => { const raw = p?.preds?.[id]; preds[id] = Array.isArray(raw) ? [clampGoal(raw[0]), clampGoal(raw[1])] : ['', '']; });
+        return { name, v1: clampPos(p?.v1), v2: clampPos(p?.v2), preds };
+    }).filter(Boolean);
 }
 
 function saveLocalBackup() {
-    try {
-        localStorage.setItem(BACKUP_KEY, JSON.stringify({
-            savedAt: new Date().toISOString(),
-            realStandings,
-            participants,
-            matches,
-            adminPinHash
-        }));
-    } catch {}
-}
-
-function togglePinModal(show) {
-    document.getElementById('pinModal').classList.toggle('show', show);
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ savedAt: new Date().toISOString(), realStandings, participants, matches, adminPinHash })); } catch {}
 }
 
 async function hashPin(pin) {
@@ -601,22 +288,14 @@ async function hashPin(pin) {
 
 function openPinModal(mode) {
     pinMode = mode;
-    const title = document.getElementById('pinModalTitle');
-    const desc = document.getElementById('pinModalDesc');
-    const btn = document.getElementById('pinSubmitBtn');
-    if (mode === 'setup') {
-        title.textContent = 'Configurar PIN inicial';
-        desc.textContent = 'Crea un PIN numérico de 4 a 8 dígitos. Solo se guardará su hash.';
-        btn.textContent = 'Guardar PIN';
-    } else if (mode === 'change') {
-        title.textContent = 'Nuevo PIN de Administrador';
-        desc.textContent = 'Introduce el nuevo PIN numérico (4 a 8 dígitos).';
-        btn.textContent = 'Actualizar';
-    } else {
-        title.textContent = 'PIN de Administrador';
-        desc.textContent = 'Introduce el PIN para activar el modo admin.';
-        btn.textContent = 'Entrar';
-    }
+    const cfg = {
+        setup:  ['Configurar PIN inicial', 'Crea un PIN numérico de 4 a 8 dígitos. Solo se guardará su hash.', 'Guardar PIN'],
+        change: ['Nuevo PIN de Administrador', 'Introduce el nuevo PIN numérico (4 a 8 dígitos).', 'Actualizar'],
+        verify: ['PIN de Administrador', 'Introduce el PIN para activar el modo admin.', 'Entrar']
+    }[mode];
+    document.getElementById('pinModalTitle').textContent = cfg[0];
+    document.getElementById('pinModalDesc').textContent = cfg[1];
+    document.getElementById('pinSubmitBtn').textContent = cfg[2];
     const inp = document.getElementById('pinInput');
     inp.value = '';
     togglePinModal(true);
@@ -632,286 +311,126 @@ async function submitPinModal() {
         isAdminMode = true;
         togglePinModal(false);
         await saveToSupabase(true);
-        alert(pinMode === 'setup' ? 'PIN configurado.' : 'PIN actualizado.');
-        return;
+        return alert(pinMode === 'setup' ? 'PIN configurado.' : 'PIN actualizado.');
     }
-    if (Date.now() < pinLockUntil) {
-        const seg = Math.ceil((pinLockUntil - Date.now()) / 1000);
-        return alert(`Demasiados intentos. Espera ${seg} s.`);
-    }
-    if (!adminPinHash) {
-        togglePinModal(false);
-        openPinModal('setup');
-        return;
-    }
+    if (Date.now() < pinLockUntil) return alert(`Demasiados intentos. Espera ${Math.ceil((pinLockUntil - Date.now()) / 1000)} s.`);
+    if (!adminPinHash) { togglePinModal(false); return openPinModal('setup'); }
     if ((await hashPin(pin)) === adminPinHash) {
-        pinFailCount = 0;
-        sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
-        isAdminMode = true;
-        togglePinModal(false);
-        applyAdminUI();
-    } else {
-        pinFailCount++;
-        if (pinFailCount >= 5) { pinLockUntil = Date.now() + 30000; pinFailCount = 0; }
-        alert('PIN incorrecto.');
-    }
+        pinFailCount = 0; sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); isAdminMode = true; togglePinModal(false); applyAdminUI();
+    } else if (++pinFailCount >= 5) { pinLockUntil = Date.now() + 30000; pinFailCount = 0; alert('PIN incorrecto.'); }
+    else alert('PIN incorrecto.');
 }
 
 function handleSecretTitleTap() {
-    secretTapCount++;
-    clearTimeout(secretTapTimer);
+    secretTapCount++; clearTimeout(secretTapTimer);
     secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1400);
     if (secretTapCount < 5) return;
     secretTapCount = 0;
-    if (isAdminMode) { exitAdminMode(); return; }
-    if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1' && adminPinHash) {
-        isAdminMode = true;
-        applyAdminUI();
-        return;
-    }
+    if (isAdminMode) return exitAdminMode();
+    if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1' && adminPinHash) { isAdminMode = true; return applyAdminUI(); }
     openPinModal(adminPinHash ? 'verify' : 'setup');
 }
 
-function changeAdminPin() {
-    if (isAdminMode) openPinModal('change');
-}
-
-function exitAdminMode() {
-    isAdminMode = false;
-    sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    applyAdminUI();
-}
-
+function changeAdminPin() { if (isAdminMode) openPinModal('change'); }
+function exitAdminMode() { isAdminMode = false; sessionStorage.removeItem(ADMIN_SESSION_KEY); applyAdminUI(); }
 function syncAdminSessionAfterLoad() {
-    if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1' && adminPinHash) {
-        isAdminMode = true;
-    } else if (wantsAdminParam && !isAdminMode) {
-        openPinModal(adminPinHash ? 'verify' : 'setup');
-    }
+    if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1' && adminPinHash) isAdminMode = true;
+    else if (wantsAdminParam && !isAdminMode) openPinModal(adminPinHash ? 'verify' : 'setup');
 }
 
 function applyAdminUI() {
     document.body.classList.toggle('admin-mode', isAdminMode);
-    const subtitle = document.getElementById('headerSubtitle');
-    subtitle.innerHTML = isAdminMode
-        ? 'Panel de Administración <span class="admin-badge-pill">ADMIN</span>'
-        : 'Panel de Consulta Pública <span class="admin-badge-pill">ADMIN</span>';
-
-    populateWaMatchSelect();
-    renderAdminExtraMatchesList();
-    renderAdminParticipantsList();
-    renderRealStandingsHeader();
-    renderStandingsPreds();
-    renderPreds();
-    renderAllStandings();
-}
-
-function inicializarPartidos() {
-    matches = [];
-    for (let i = 1; i <= 38; i++) {
-        let oppIdx = (i - 1) % 19;
-        let isHome = (i % 2 !== 0);
-        let oppAbbr = teamAbbreviations[oppIdx];
-        let local = isHome ? "SEV" : oppAbbr;
-        let visitor = isHome ? oppAbbr : "SEV";
-        let matchName = `J${i}: ${local} vs ${visitor}`;
-        matches.push({
-            id: `j${i}`,
-            name: matchName,
-            sevIsLocal: isHome,
-            loc: "",
-            vis: "",
-            half: i <= 19 ? 1 : 2,
-            localAbbr: local,
-            visAbbr: visitor,
-            isExtra: false
-        });
-    }
+    document.getElementById('headerSubtitle').innerHTML = `${isAdminMode ? 'Panel de Administración' : 'Panel de Consulta Pública'} <span class="admin-badge-pill">ADMIN</span>`;
+    populateWaMatchSelect(); renderAdminChips(); renderRealStandingsHeader(); renderStandingsPreds(); renderPreds(); renderAllStandings();
 }
 
 async function cargarDatosSupabase() {
     inicializarPartidos();
     let loadedBackup = false;
     try {
-        const rawBk = localStorage.getItem(BACKUP_KEY);
-        if (rawBk) {
-            const bk = JSON.parse(rawBk);
-            if (bk && Array.isArray(bk.participants) && Array.isArray(bk.matches)) {
-                participants = bk.participants;
-                realStandings = bk.realStandings || { v1: "", v2: "" };
-                matches = bk.matches;
-                adminPinHash = bk.adminPinHash || "";
-                normalizeState();
-                loadedBackup = true;
-            }
+        const bk = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null');
+        if (bk && Array.isArray(bk.participants) && Array.isArray(bk.matches)) {
+            participants = bk.participants; realStandings = bk.realStandings || { v1: "", v2: "" }; matches = bk.matches; adminPinHash = bk.adminPinHash || "";
+            normalizeState(); loadedBackup = true;
         }
     } catch {}
-
-    if (loadedBackup) {
-        syncAdminSessionAfterLoad();
-        applyAdminUI();
-        setSyncStatus('local', `Local · Sincronizando...`);
-    } else {
-        setSyncStatus('local', `Sincronizando...`);
-    }
-
-    if (!supabaseClient) {
-        setSyncStatus('err', `Sin cliente Supabase · Modo local ${nowStr()}`);
-        return;
-    }
+    if (loadedBackup) { syncAdminSessionAfterLoad(); applyAdminUI(); }
+    setSyncStatus('local', loadedBackup ? 'Local · Sincronizando...' : 'Sincronizando...');
+    if (!supabaseClient) return setSyncStatus('err', `Sin cliente Supabase · Modo local ${nowStr()}`);
 
     try {
-        let { data, error } = await supabaseClient
-            .from('estado_porra')
-            .select('json_data')
-            .eq('id', RECORD_ID)
-            .single();
-
+        const { data, error } = await supabaseClient.from('estado_porra').select('json_data').eq('id', RECORD_ID).single();
         if (error) throw error;
-        if (data && data.json_data) {
-            let parsed = typeof data.json_data === 'string' ? JSON.parse(data.json_data) : data.json_data;
-            if (parsed) {
-                adminPinHash = typeof parsed.adminPinHash === 'string' ? parsed.adminPinHash.trim() : adminPinHash;
-                if (parsed.participants) {
-                    participants = parsed.participants;
-                    realStandings = parsed.realStandings || { v1: "", v2: "" };
-                    if (parsed.matches && parsed.matches.length > 0) {
-                        matches = parsed.matches;
-                    }
-                }
-                normalizeState();
-                saveLocalBackup();
-            }
+        const parsed = data?.json_data ? (typeof data.json_data === 'string' ? JSON.parse(data.json_data) : data.json_data) : null;
+        if (parsed) {
+            adminPinHash = typeof parsed.adminPinHash === 'string' ? parsed.adminPinHash.trim() : adminPinHash;
+            if (parsed.participants) { participants = parsed.participants; realStandings = parsed.realStandings || { v1: "", v2: "" }; if (parsed.matches?.length) matches = parsed.matches; }
+            normalizeState(); saveLocalBackup();
         }
-        syncAdminSessionAfterLoad();
-        applyAdminUI();
-        setSyncStatus('ok', `Sincronizado ${nowStr()}`);
+        syncAdminSessionAfterLoad(); applyAdminUI(); setSyncStatus('ok', `Sincronizado ${nowStr()}`);
     } catch (err) {
         console.error("Error al cargar de Supabase", err);
-        syncAdminSessionAfterLoad();
-        applyAdminUI();
+        syncAdminSessionAfterLoad(); applyAdminUI();
         setSyncStatus('err', loadedBackup ? `Error Supabase (modo local) ${nowStr()}` : `Error Supabase ${nowStr()}`);
     }
 }
 
+function renderAdminChips() {
+    document.getElementById('adminExtraMatchesChips').innerHTML = matches.filter(m => m.isExtra).map(m =>
+        `<span class="participant-chip">${m.label || 'EXT'}: ${m.localAbbr}-${m.visAbbr} (${m.half}ªV)<button title="Eliminar partido" onclick="deleteExtraMatch('${m.id}')">✕</button></span>`
+    ).join('');
+    document.getElementById('adminParticipantsChips').innerHTML = [...participants].sort(cmpName).map(p =>
+        `<span class="participant-chip">${p.name}<button title="Eliminar participante" onclick="deleteParticipant('${p.name.replace(/'/g, "\'")}')">✕</button></span>`
+    ).join('');
+}
+
 function addExtraMatch() {
     if (!isAdminMode) return;
-    const label = capText(document.getElementById("extraMatchLabel").value, true) || "EXT";
-    const local = capText(document.getElementById("extraMatchLocal").value, true);
-    const vis = capText(document.getElementById("extraMatchVis").value, true);
-    const half = parseInt(document.getElementById("extraMatchHalf").value, 10) === 2 ? 2 : 1;
-
-    if (!local || !vis) {
-        alert("Introduce el equipo local y el visitante.");
-        return;
-    }
-
+    const label = capText(document.getElementById('extraMatchLabel').value, true) || 'EXT';
+    const local = capText(document.getElementById('extraMatchLocal').value, true);
+    const vis = capText(document.getElementById('extraMatchVis').value, true);
+    const half = parseInt(document.getElementById('extraMatchHalf').value, 10) === 2 ? 2 : 1;
+    if (!local || !vis) return alert('Introduce el equipo local y el visitante.');
     const id = `ext_${Date.now()}`;
-    const newMatch = {
-        id: id,
-        name: `${label}: ${local} vs ${vis}`,
-        label: label,
-        sevIsLocal: (local === "SEV"),
-        loc: "",
-        vis: "",
-        half: half,
-        localAbbr: local,
-        visAbbr: vis,
-        isExtra: true
-    };
-
-    const lastIndexOfHalf = matches.map(m => m.half).lastIndexOf(half);
-    if (lastIndexOfHalf !== -1) {
-        matches.splice(lastIndexOfHalf + 1, 0, newMatch);
-    } else {
-        matches.push(newMatch);
-    }
-
-    participants.forEach(p => {
-        if (!p.preds) p.preds = {};
-        p.preds[id] = ["", ""];
-    });
-
-    document.getElementById("extraMatchLabel").value = "";
-    document.getElementById("extraMatchLocal").value = "";
-    document.getElementById("extraMatchVis").value = "";
-
-    normalizeState();
-    saveLocalBackup();
-    populateWaMatchSelect();
-    renderAdminExtraMatchesList();
-    renderPreds();
-    renderAllStandings();
+    const m = { id, name: `${label}: ${local} vs ${vis}`, label, sevIsLocal: local === 'SEV', loc: '', vis: '', half, localAbbr: local, visAbbr: vis, isExtra: true };
+    const lastIdx = matches.map(x => x.half).lastIndexOf(half);
+    matches.splice(lastIdx !== -1 ? lastIdx + 1 : matches.length, 0, m);
+    participants.forEach(p => { (p.preds ||= {})[id] = ['', '']; });
+    ['extraMatchLabel', 'extraMatchLocal', 'extraMatchVis'].forEach(idEl => document.getElementById(idEl).value = '');
+    normalizeState(); saveLocalBackup(); applyAdminUI();
     alert(`Partido ${label} (${local}-${vis}) añadido a la ${half}ª Vuelta. Pulsa "Guardar y Sincronizar en la Nube".`);
 }
 
 function deleteExtraMatch(matchId) {
-    if (!isAdminMode) return;
-    if (!confirm("¿Seguro que quieres eliminar este partido extra y sus pronósticos?")) return;
-
+    if (!isAdminMode || !confirm('¿Seguro que quieres eliminar este partido extra y sus pronósticos?')) return;
     matches = matches.filter(m => m.id !== matchId);
-    participants.forEach(p => {
-        if (p.preds && p.preds[matchId]) delete p.preds[matchId];
-    });
-
-    saveLocalBackup();
-    populateWaMatchSelect();
-    renderAdminExtraMatchesList();
-    renderPreds();
-    renderAllStandings();
+    participants.forEach(p => { if (p.preds) delete p.preds[matchId]; });
+    saveLocalBackup(); applyAdminUI();
 }
 
-function renderAdminExtraMatchesList() {
-    const box = document.getElementById("adminExtraMatchesChips");
-    if (!box) return;
-    const extras = matches.filter(m => m.isExtra);
-    box.innerHTML = extras.map(m => {
-        return `<span class="participant-chip">${m.label || 'EXT'}: ${m.localAbbr}-${m.visAbbr} (${m.half}ªV)<button title="Eliminar partido" onclick="deleteExtraMatch('${m.id}')">✕</button></span>`;
-    }).join("");
-}
-
-function renderAdminParticipantsList() {
-    const box = document.getElementById("adminParticipantsChips");
-    if (!box) return;
-    const sorted = [...participants].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
-    box.innerHTML = sorted.map(p => {
-        const safe = p.name.replace(/'/g, "\\'");
-        return `<span class="participant-chip">${p.name}<button title="Eliminar participante" onclick="deleteParticipant('${safe}')">✕</button></span>`;
-    }).join("");
+function addNewParticipant() {
+    if (!isAdminMode) return;
+    const inp = document.getElementById('newParticipantName'), name = capText(inp.value, true);
+    if (!name) return alert('Por favor, introduce un nombre.');
+    if (participants.some(p => p.name === name)) return alert('Ese participante ya existe.');
+    const preds = Object.fromEntries(matches.map(m => [m.id, ['', '']]));
+    participants.push({ name, v1: '', v2: '', preds });
+    inp.value = ''; saveLocalBackup(); applyAdminUI();
+    alert(`¡Participante ${name} añadido! Recuerda pulsar "Guardar y Sincronizar en la Nube".`);
 }
 
 function deleteParticipant(name) {
-    if (!isAdminMode) return;
-    if (!confirm(`¿Seguro que quieres eliminar a ${name} de la porra? Se borrarán también sus pronósticos al guardar.`)) {
-        return;
-    }
+    if (!isAdminMode || !confirm(`¿Seguro que quieres eliminar a ${name} de la porra? Se borrarán también sus pronósticos al guardar.`)) return;
     participants = participants.filter(p => p.name !== name);
-    saveLocalBackup();
-    renderAdminParticipantsList();
-    renderStandingsPreds();
-    renderPreds();
-    renderAllStandings();
-    alert(`Participante ${name} eliminado de la vista. Pulsa "Guardar y Sincronizar en la Nube" para aplicarlo en Supabase.`);
+    saveLocalBackup(); applyAdminUI();
 }
 
 function exportJsonBackup() {
     if (!isAdminMode) return;
     normalizeState();
-    const payload = {
-        leagueId: RECORD_ID,
-        exportedAt: new Date().toISOString(),
-        realStandings,
-        participants,
-        matches,
-        adminPinHash
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    const stamp = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `porra-liga-id1-${stamp}.json`;
-    a.click();
+    const blob = new Blob([JSON.stringify({ leagueId: RECORD_ID, exportedAt: new Date().toISOString(), realStandings, participants, matches, adminPinHash }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = `porra-liga-id1-${new Date().toISOString().slice(0, 10)}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
@@ -919,585 +438,243 @@ function importJsonBackup(event) {
     if (!isAdminMode) return;
     const file = event.target.files?.[0];
     if (!file) return;
-
     const reader = new FileReader();
     reader.onload = () => {
         try {
-            const parsed = JSON.parse(reader.result);
-            const data = parsed.json_data || parsed;
-            if (!Array.isArray(data.participants) || !Array.isArray(data.matches)) {
-                alert("El JSON no tiene la estructura esperada (participants / matches).");
-                return;
-            }
-
-            const prevHash = adminPinHash;
-            const prevStandings = { ...realStandings };
-            const hasStandings = data.realStandings && (data.realStandings.v1 !== "" || data.realStandings.v2 !== "");
-            const keepStandings = !hasStandings && (prevStandings.v1 !== "" || prevStandings.v2 !== "");
-
-            const msg = keepStandings
-                ? "El JSON no trae posiciones reales de vuelta. Se conservarán las actuales y tu PIN. ¿Continuar?"
-                : "Esto reemplazará los datos actuales en memoria (no toca id=2 de Copa) y conservará tu PIN si el JSON no trae uno. ¿Continuar?";
-            if (!confirm(msg)) return;
-
+            const parsed = JSON.parse(reader.result), data = parsed.json_data || parsed;
+            if (!Array.isArray(data.participants) || !Array.isArray(data.matches)) return alert('El JSON no tiene la estructura esperada (participants / matches).');
+            const prevHash = adminPinHash, prevStandings = { ...realStandings };
+            const hasStandings = data.realStandings && (data.realStandings.v1 !== '' || data.realStandings.v2 !== '');
+            const keepStandings = !hasStandings && (prevStandings.v1 !== '' || prevStandings.v2 !== '');
+            if (!confirm(keepStandings ? 'El JSON no trae posiciones reales de vuelta. Se conservarán las actuales y tu PIN. ¿Continuar?' : 'Esto reemplazará los datos actuales en memoria (no toca id=2 de Copa) y conservará tu PIN si el JSON no trae uno. ¿Continuar?')) return;
             participants = data.participants;
-            realStandings = keepStandings ? prevStandings : (data.realStandings || { v1: "", v2: "" });
+            realStandings = keepStandings ? prevStandings : (data.realStandings || { v1: '', v2: '' });
             matches = data.matches;
             adminPinHash = (typeof data.adminPinHash === 'string' && data.adminPinHash.trim()) ? data.adminPinHash.trim() : prevHash;
-
-            normalizeState();
-            saveLocalBackup();
-            applyAdminUI();
+            normalizeState(); saveLocalBackup(); applyAdminUI();
             alert('Respaldo cargado. Revisa y pulsa "Guardar y Sincronizar en la Nube" para subirlo a id=1.');
-        } catch (err) {
-            alert("Error al leer el JSON: " + err.message);
-        } finally {
-            event.target.value = "";
-        }
+        } catch (err) { alert('Error al leer el JSON: ' + err.message); }
+        finally { event.target.value = ''; }
     };
     reader.readAsText(file);
-}
-
-function populateWaMatchSelect() {
-    const sel = document.getElementById("waMatchSelect");
-    if (!sel) return;
-    const prev = sel.value;
-    let leagueNum = 0;
-    sel.innerHTML = matches.map((m) => {
-        const tag = m.isExtra ? (m.label || "EXT") : `J${++leagueNum}`;
-        const score = (m.loc !== "" && m.vis !== "") ? ` (${m.loc}-${m.vis})` : "";
-        return `<option value="${m.id}">${tag}: ${m.localAbbr}-${m.visAbbr}${score}</option>`;
-    }).join("");
-    if (prev && matches.some(m => m.id === prev)) sel.value = prev;
 }
 
 function getMatchTag(matchId) {
     let leagueNum = 0;
     for (const m of matches) {
-        const tag = m.isExtra ? (m.label || "EXT") : `J${++leagueNum}`;
+        const tag = m.isExtra ? (m.label || 'EXT') : `J${++leagueNum}`;
         if (m.id === matchId) return { match: m, tag };
     }
-    return { match: matches[0], tag: "J1" };
+    return { match: matches[0], tag: 'J1' };
+}
+
+function populateWaMatchSelect() {
+    const sel = document.getElementById('waMatchSelect');
+    if (!sel) return;
+    const prev = sel.value;
+    let leagueNum = 0;
+    sel.innerHTML = matches.map(m => {
+        const tag = m.isExtra ? (m.label || 'EXT') : `J${++leagueNum}`;
+        const score = (m.loc !== '' && m.vis !== '') ? ` (${m.loc}-${m.vis})` : '';
+        return `<option value="${m.id}">${tag}: ${m.localAbbr}-${m.visAbbr}${score}</option>`;
+    }).join('');
+    if (prev && matches.some(m => m.id === prev)) sel.value = prev;
+}
+
+function calculateMatchPoints(predLoc, predVis, realLoc, realVis, sevIsLocal) {
+    const pL = clampGoal(predLoc), pV = clampGoal(predVis), rL = clampGoal(realLoc), rV = clampGoal(realVis);
+    if (!pL || !pV || !rL || !rV) return 0;
+    const [a, b, c, d] = [pL, pV, rL, rV].map(Number);
+    if (a === c && b === d) return 6;
+    const signOk = (a > b ? 1 : a < b ? -1 : 0) === (c > d ? 1 : c < d ? -1 : 0);
+    const sevOk = (sevIsLocal ? a : b) === (sevIsLocal ? c : d);
+    return signOk && sevOk ? 4 : (signOk || sevOk ? 2 : 0);
+}
+
+function getMatchPredInfo(participant, match) {
+    const pr = participant?.preds?.[match?.id] || ['', ''];
+    const hasPlayed = Boolean(match && match.loc !== '' && match.vis !== '' && pr[0] !== '' && pr[1] !== '');
+    const pts = hasPlayed ? calculateMatchPoints(pr[0], pr[1], match.loc, match.vis, match.sevIsLocal) : 0;
+    return { pr, hasPlayed, pts, text: (pr[0] !== '' && pr[1] !== '') ? `${pr[0]}-${pr[1]}` : '-' };
 }
 
 function renderWaCard(mode) {
     if (!isAdminMode) return;
-    const matchId = document.getElementById("waMatchSelect")?.value || matches[0]?.id;
-    const topLimit = parseInt(document.getElementById("waTopLimitSelect")?.value || "12", 10);
+    const matchId = document.getElementById('waMatchSelect')?.value || matches[0]?.id;
+    const topLimit = parseInt(document.getElementById('waTopLimitSelect')?.value || '12', 10);
     const { match, tag } = getMatchTag(matchId);
+    const ranked = [...getEvaluatedData()].sort(cmpGeneral).slice(0, topLimit);
+    const res = (match && match.loc !== '' && match.vis !== '') ? `${match.loc}-${match.vis}` : 'Pendiente';
+    const meta = {
+        top12:   { sub: `Ranking Rápido · Top ${topLimit} (Plenos)`, title: `Top ${topLimit} en imagen` },
+        match:   { sub: `${tag} ${match.localAbbr}-${match.visAbbr} (${res}) · Top ${topLimit}`, title: `Top ${topLimit} Vista Partido (${tag})` },
+        mixed:   { sub: `General + ${tag} ${match.localAbbr}-${match.visAbbr} (${res}) · Top ${topLimit}`, title: `Vista Mixto Top ${topLimit} (${tag})` },
+        general: { sub: `General (1ªV + 2ªV) · Top ${topLimit}`, title: `Top ${topLimit} Vista General` }
+    }[mode] || { sub: `General (1ªV + 2ªV) · Top ${topLimit}`, title: `Top ${topLimit} Vista General` };
 
-    const evalData = getEvaluatedData();
-    const sortRule = (a, b) =>
-        (b.totalGeneral - a.totalGeneral) ||
-        (b.totalExact - a.totalExact) ||
-        a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
-    const ranked = [...evalData].sort(sortRule).slice(0, topLimit);
-
-    let subtitle = `Clasificación General · Top ${topLimit}`;
-    let titleText = `Top ${topLimit} Vista General`;
-    if (mode === "top12") {
-        subtitle = `Clasificación General · Top ${topLimit}`;
-        titleText = `Top ${topLimit} en imagen`;
-    } else if (mode === "match") {
-        const res = (match && match.loc !== "" && match.vis !== "") ? `${match.loc}-${match.vis}` : "Pendiente";
-        subtitle = `${tag} ${match.localAbbr}-${match.visAbbr} (${res}) · Top ${topLimit}`;
-        titleText = `Top ${topLimit} Vista Partido (${tag})`;
-    } else if (mode === "mixed") {
-        const res = (match && match.loc !== "" && match.vis !== "") ? `${match.loc}-${match.vis}` : "Pendiente";
-        subtitle = `General + ${tag} ${match.localAbbr}-${match.visAbbr} (${res}) · Top ${topLimit}`;
-        titleText = `Vista Mixto Top ${topLimit} (${tag})`;
-    }
-
-    const canvas = document.getElementById("waCanvas");
-    const ctx = canvas.getContext("2d");
-    const W = canvas.width;
-
-    const headerH = 175;
-    const footerH = 85;
-    const rowH = 84;
-    const dynamicH = Math.max(520, headerH + 60 + (ranked.length * rowH) + footerH);
-    canvas.height = dynamicH;
-
-    ctx.fillStyle = "#f4f6f9";
-    ctx.fillRect(0, 0, W, dynamicH);
-
-    ctx.fillStyle = "#8B0000";
-    ctx.fillRect(0, 0, W, headerH);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 46px sans-serif";
-    ctx.fillText("PORRA (26-27) · DGN", 48, 78);
-    ctx.font = "28px sans-serif";
-    ctx.fillStyle = "#ffe6e6";
-    ctx.fillText(subtitle, 48, 130);
+    const canvas = document.getElementById('waCanvas'), ctx = canvas.getContext('2d'), W = canvas.width, rowH = 84;
+    canvas.height = Math.max(520, 235 + ranked.length * rowH + 85);
+    ctx.fillStyle = '#f4f6f9'; ctx.fillRect(0, 0, W, canvas.height);
+    ctx.fillStyle = '#8B0000'; ctx.fillRect(0, 0, W, 175);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 46px sans-serif'; ctx.fillText('PORRA (26-27) · DGN', 48, 78);
+    ctx.font = '28px sans-serif'; ctx.fillStyle = '#ffe6e6'; ctx.fillText(meta.sub, 48, 130);
 
     let y = 235;
     ranked.forEach((p, i) => {
-        const orig = participants.find(x => x.name === p.name);
-        const pr = orig?.preds?.[match?.id] || ["-", "-"];
-        const hasPlayed = match && match.loc !== "" && match.vis !== "" && pr[0] !== "" && pr[1] !== "";
-        const mPts = hasPlayed
-            ? calculateMatchPoints(pr[0], pr[1], match.loc, match.vis, match.sevIsLocal)
-            : 0;
-
-        ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#fdf3f3";
-        ctx.fillRect(48, y - 46, W - 96, 74);
-
-        ctx.fillStyle = i < 3 ? "#8B0000" : "#444";
-        ctx.font = "bold 30px sans-serif";
-        ctx.fillText(`${i + 1}º`, 68, y);
-
-        ctx.fillStyle = "#111";
-        ctx.fillText(p.name, 145, y);
-
-        ctx.textAlign = "right";
-        if (mode === "match") {
-            ctx.fillStyle = "#333";
-            ctx.font = "26px monospace";
-            ctx.fillText(`${pr[0] ?? "-"}-${pr[1] ?? "-"}  (${mPts}p)`, W - 68, y);
-        } else if (mode === "mixed") {
-            ctx.fillStyle = "#333";
-            ctx.font = "25px monospace";
-            ctx.fillText(`${pr[0] ?? "-"}-${pr[1] ?? "-"} (+${mPts}p) · ${p.totalGeneral} pts`, W - 68, y);
-        } else {
-            ctx.fillStyle = "#8B0000";
-            ctx.font = "bold 30px sans-serif";
-            ctx.fillText(`${p.totalGeneral} pts`, W - 68, y);
-        }
-        ctx.textAlign = "left";
-        y += rowH;
+        const info = getMatchPredInfo(participants.find(x => x.name === p.name), match);
+        ctx.fillStyle = i % 2 === 0 ? '#fff' : '#fdf3f3'; ctx.fillRect(48, y - 46, W - 96, 74);
+        ctx.fillStyle = i < 3 ? '#8B0000' : '#444'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(`${i + 1}º`, 68, y);
+        ctx.fillStyle = '#111'; ctx.fillText(p.name, 145, y);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = mode === 'match' || mode === 'mixed' ? '#333' : '#8B0000';
+        ctx.font = mode === 'mixed' ? '25px monospace' : mode === 'match' ? '26px monospace' : 'bold 26px sans-serif';
+        ctx.fillText(mode === 'match' ? `${info.text}  (${info.pts}p)` : mode === 'mixed' ? `${info.text} (+${info.pts}p) · ${p.totalGeneral} pts` : mode === 'top12' ? `${p.totalGeneral} pts · ${p.totalExact} plenos` : `${p.totalGeneral} pts (${p.totalV1}/${p.totalV2})`, W - 68, y);
+        ctx.textAlign = 'left'; y += rowH;
     });
-
-    ctx.fillStyle = "#666";
-    ctx.font = "24px sans-serif";
-    ctx.fillText("porra.fernandez.click · Desempate: plenos (6p)", 48, dynamicH - 34);
-
-    document.getElementById("waCardTitle").innerText = titleText;
-    document.getElementById("waCardPreviewWrap").style.display = "block";
+    ctx.fillStyle = '#666'; ctx.font = '24px sans-serif'; ctx.fillText('porra.fernandez.click · Desempate: plenos (6p)', 48, canvas.height - 34);
+    document.getElementById('waCardTitle').innerText = meta.title;
+    document.getElementById('waCardPreviewWrap').style.display = 'block';
 }
 
 function downloadWaCanvas() {
     if (!isAdminMode) return;
-    const canvas = document.getElementById("waCanvas");
     const fname = `porra-whatsapp-${Date.now()}.png`;
-    canvas.toBlob(async blob => {
+    document.getElementById('waCanvas').toBlob(async blob => {
         if (!blob) return;
-        const file = new File([blob], fname, { type: "image/png" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            try {
-                await navigator.share({ files: [file], title: "Porra (26-27) · DGN" });
-                return;
-            } catch {}
-        }
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.download = fname;
-        link.href = url;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-    }, "image/png");
+        const file = new File([blob], fname, { type: 'image/png' });
+        if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Porra (26-27) · DGN' }); return; } catch {} }
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = fname; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }, 'image/png');
 }
 
 function copyWaSummary() {
     if (!isAdminMode) return;
-    const matchId = document.getElementById("waMatchSelect")?.value || matches[0]?.id;
-    const { match, tag } = getMatchTag(matchId);
-
-    const evalData = getEvaluatedData().sort((a, b) =>
-        (b.totalGeneral - a.totalGeneral) ||
-        (b.totalExact - a.totalExact) ||
-        a.name.localeCompare(b.name, 'es', { sensitivity: 'base' })
-    );
-
-    const resTxt = (match && match.loc !== "" && match.vis !== "")
-        ? `${match.localAbbr} ${match.loc}-${match.vis} ${match.visAbbr}`
-        : `${match.localAbbr}-${match.visAbbr}`;
-
-    const hasMatchResult = match && match.loc !== "" && match.vis !== "";
-    const matchScores = participants.map(p => {
-        const pr = p.preds?.[match?.id] || ["", ""];
-        const pts = hasMatchResult
-            ? calculateMatchPoints(pr[0], pr[1], match.loc, match.vis, match.sevIsLocal)
-            : 0;
-        const predTxt = (pr[0] !== "" && pr[1] !== "") ? `${pr[0]}-${pr[1]}` : "-";
-        return { name: p.name, pts, predTxt };
-    });
-
+    const { match, tag } = getMatchTag(document.getElementById('waMatchSelect')?.value || matches[0]?.id);
+    const evalData = [...getEvaluatedData()].sort(cmpGeneral);
+    const hasRes = match && match.loc !== '' && match.vis !== '';
+    const matchScores = participants.map(p => ({ name: p.name, ...getMatchPredInfo(p, match) }));
     const maxPts = Math.max(0, ...matchScores.map(x => x.pts));
-    const jornadaLeaders = hasMatchResult && maxPts > 0
-        ? matchScores.filter(x => x.pts === maxPts).sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
-        : [];
-
-    const jornadaBlock = hasMatchResult
-        ? (jornadaLeaders.length > 0
-            ? [
-                `🔥 *Mayor puntuación en ${tag} (${maxPts} pts):*`,
-                ...jornadaLeaders.map(x => `• *${x.name}* (${x.predTxt})`)
-              ]
-            : [`🔥 *${tag}:* Sin aciertos puntuables.`])
-        : [`🔥 *${tag}:* Resultado aún pendiente.`];
-
-    const topLines = evalData.slice(0, 5).map((p, idx) => {
-        const medal = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"][idx];
-        return `${medal} *${p.name}* — ${p.totalGeneral} pts (${p.totalExact} plenos)`;
-    });
-
-    const msg = [
-        `⚽ *PORRA DGN (26-27) · Cierre ${tag}*`,
-        `Resultado: *${resTxt}*`,
-        ``,
-        ...jornadaBlock,
-        ``,
-        `*Top 5 General:*`,
-        ...topLines,
-        ``,
-        `Consulta tabla y pronósticos: https://porra.fernandez.click`
-    ].join("\n");
-
-    navigator.clipboard?.writeText(msg)
-        .then(() => alert("Resumen copiado para WhatsApp."))
-        .catch(() => prompt("Copia el resumen:", msg));
-}
-
-function renderRealStandingsHeader() {
-    const v1Cell = document.getElementById("realPosV1Cell");
-    const v2Cell = document.getElementById("realPosV2Cell");
-    if (isAdminMode) {
-        v1Cell.innerHTML = `<input type="number" id="real_pos_v1" value="${realStandings.v1 ?? ''}" min="1" max="20" style="width: 50px;">`;
-        v2Cell.innerHTML = `<input type="number" id="real_pos_v2" value="${realStandings.v2 ?? ''}" min="1" max="20" style="width: 50px;">`;
-    } else {
-        v1Cell.textContent = realStandings.v1 !== "" ? realStandings.v1 + "º" : "-";
-        v2Cell.textContent = realStandings.v2 !== "" ? realStandings.v2 + "º" : "-";
-    }
+    const leaders = hasRes && maxPts > 0 ? matchScores.filter(x => x.pts === maxPts).sort(cmpName) : [];
+    const jornadaBlock = hasRes ? (leaders.length ? [`🔥 *Mayor puntuación en ${tag} (${maxPts} pts):*`, ...leaders.map(x => `• *${x.name}* (${x.text})`)] : [`🔥 *${tag}:* Sin aciertos puntuables.`]) : [`🔥 *${tag}:* Resultado aún pendiente.`];
+    const topLines = evalData.slice(0, 5).map((p, i) => `${["🥇","🥈","🥉","4️⃣","5️⃣"][i]} *${p.name}* — ${p.totalGeneral} pts (${p.totalExact} plenos)`);
+    const msg = [`⚽ *PORRA DGN (26-27) · Cierre ${tag}*`, `Resultado: *${hasRes ? `${match.localAbbr} ${match.loc}-${match.vis} ${match.visAbbr}` : `${match.localAbbr}-${match.visAbbr}`}*`, '', ...jornadaBlock, '', '*Top 5 General:*', ...topLines, '', 'Consulta tabla y pronósticos: https://porra.fernandez.click'].join('
+');
+    navigator.clipboard?.writeText(msg).then(() => alert('Resumen copiado para WhatsApp.')).catch(() => prompt('Copia el resumen:', msg));
 }
 
 function switchTab(tabId) {
-    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-content, .tab-btn').forEach(el => el.classList.remove('active'));
     document.getElementById(tabId).classList.add('active');
-    
-    if (tabId === 'clasificacion') {
-        document.querySelectorAll('.tab-btn')[0].classList.add('active');
-        renderAllStandings();
-    } else if (tabId === 'pronosticos') {
-        document.querySelectorAll('.tab-btn')[1].classList.add('active');
-    }
+    document.querySelectorAll('.tab-btn')[tabId === 'clasificacion' ? 0 : 1].classList.add('active');
+    if (tabId === 'clasificacion') renderAllStandings();
 }
 
-function calculateMatchPoints(predLoc, predVis, realLoc, realVis, sevIsLocal) {
-    const pLStr = clampGoal(predLoc), pVStr = clampGoal(predVis);
-    const rLStr = clampGoal(realLoc), rVStr = clampGoal(realVis);
-    if (pLStr === "" || pVStr === "" || rLStr === "" || rVStr === "") return 0;
-    let pL = parseInt(pLStr, 10), pV = parseInt(pVStr, 10);
-    let rL = parseInt(rLStr, 10), rV = parseInt(rVStr, 10);
-    
-    if (pL === rL && pV === rV) return 6;
-    
-    let pSign = pL > pV ? "1" : (pL < pV ? "2" : "X");
-    let rSign = rL > rV ? "1" : (rL < rV ? "2" : "X");
-    
-    let pSevilla = sevIsLocal ? pL : pV;
-    let rSevilla = sevIsLocal ? rL : rV;
-    
-    let signMatch = (pSign === rSign);
-    let sevGoalsMatch = (pSevilla === rSevilla);
-    
-    if (signMatch && sevGoalsMatch) return 4;
-    if (signMatch || sevGoalsMatch) return 2;
-    return 0;
+function renderRealStandingsHeader() {
+    ['v1', 'v2'].forEach(k => {
+        const cell = document.getElementById(`realPos${k.toUpperCase()}Cell`);
+        cell.innerHTML = isAdminMode ? `<input type="number" id="real_pos_${k}" value="${realStandings[k] ?? ''}" min="1" max="20" style="width:50px;">` : (realStandings[k] !== '' ? `${realStandings[k]}º` : '-');
+    });
 }
 
 function renderStandingsPreds() {
-    const tbody = document.getElementById("standingsPredsBody");
-    tbody.innerHTML = "";
-    let sortedParticipants = [...participants].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
-    sortedParticipants.forEach(p => {
-        let idx = participants.findIndex(item => item.name === p.name);
-        let tr = document.createElement("tr");
-
-        if (isAdminMode) {
-            tr.innerHTML = `
-                <td class="name-col">${p.name}</td>
-                <td><input type="number" id="standings_v1_${idx}" value="${p.v1 ?? ''}" min="1" max="20" style="width:70px;"></td>
-                <td><input type="number" id="standings_v2_${idx}" value="${p.v2 ?? ''}" min="1" max="20" style="width:70px;"></td>
-            `;
-        } else {
-            let v1Val = p.v1 !== "" && p.v1 != null ? p.v1 + "º" : "-";
-            let v1Hit = (realStandings.v1 !== "" && p.v1 !== "" && parseInt(p.v1, 10) === parseInt(realStandings.v1, 10));
-            let v1Class = v1Hit ? "points-10" : "";
-            let v1Pts = v1Hit ? `<small style="font-size:9px; opacity:0.8;">(10p)</small>` : "";
-
-            let v2Val = p.v2 !== "" && p.v2 != null ? p.v2 + "º" : "-";
-            let v2Hit = (realStandings.v2 !== "" && p.v2 !== "" && parseInt(p.v2, 10) === parseInt(realStandings.v2, 10));
-            let v2Class = v2Hit ? "points-10" : "";
-            let v2Pts = v2Hit ? `<small style="font-size:9px; opacity:0.8;">(10p)</small>` : "";
-
-            tr.innerHTML = `
-                <td class="name-col">${p.name}</td>
-                <td class="pred-cell"><div class="pred-content ${v1Class}"><span>${v1Val}</span> ${v1Pts}</div></td>
-                <td class="pred-cell"><div class="pred-content ${v2Class}"><span>${v2Val}</span> ${v2Pts}</div></td>
-            `;
-        }
-        tbody.appendChild(tr);
-    });
+    document.getElementById('standingsPredsBody').innerHTML = [...participants].sort(cmpName).map(p => {
+        const idx = participants.findIndex(x => x.name === p.name);
+        if (isAdminMode) return `<tr><td class="name-col">${p.name}</td><td><input type="number" id="standings_v1_${idx}" value="${p.v1 ?? ''}" min="1" max="20" style="width:70px;"></td><td><input type="number" id="standings_v2_${idx}" value="${p.v2 ?? ''}" min="1" max="20" style="width:70px;"></td></tr>`;
+        const cells = ['v1', 'v2'].map(k => {
+            const val = p[k] !== '' && p[k] != null ? `${p[k]}º` : '-';
+            const hit = realStandings[k] !== '' && p[k] !== '' && Number(p[k]) === Number(realStandings[k]);
+            return `<td class="pred-cell"><div class="pred-content ${hit ? 'points-10' : ''}"><span>${val}</span>${hit ? '<small style="font-size:9px;opacity:0.8;">(10p)</small>' : ''}</div></td>`;
+        });
+        return `<tr><td class="name-col">${p.name}</td>${cells.join('')}</tr>`;
+    }).join('');
 }
 
 function renderPreds() {
-    const headerRow = document.getElementById("predsHeaderRow");
-    const realRow = document.getElementById("predsRealRow");
-    
+    const headerRow = document.getElementById('predsHeaderRow'), realRow = document.getElementById('predsRealRow');
     while (headerRow.children.length > 1) headerRow.removeChild(headerRow.lastChild);
     while (realRow.children.length > 1) realRow.removeChild(realRow.lastChild);
-
     let leagueCounter = 0;
-    matches.forEach((m) => {
-        let th = document.createElement("th");
-        let labelText = m.isExtra ? (m.label || "EXT") : `J${++leagueCounter}`;
-        let lAbbr = m.localAbbr || "SEV";
-        let vAbbr = m.visAbbr || "RIV";
-        th.innerHTML = `${labelText}<br><small style="font-size:9px;">${lAbbr}-${vAbbr}</small>`;
+    matches.forEach(m => {
+        const th = document.createElement('th');
+        th.innerHTML = `${m.isExtra ? (m.label || 'EXT') : `J${++leagueCounter}`}<br><small style="font-size:9px;">${m.localAbbr}-${m.visAbbr}</small>`;
         headerRow.appendChild(th);
-
-        let tdReal = document.createElement("td");
-        if (isAdminMode) {
-            tdReal.className = "real-score-input";
-            tdReal.innerHTML = `
-                <input type="number" id="real_loc_${m.id}" value="${m.loc ?? ''}" min="0" max="${MAX_GOALS}">
-                <input type="number" id="real_vis_${m.id}" value="${m.vis ?? ''}" min="0" max="${MAX_GOALS}">
-            `;
-        } else {
-            tdReal.className = "real-score-cell";
-            let locText = m.loc !== "" && m.loc != null ? m.loc : "-";
-            let visText = m.vis !== "" && m.vis != null ? m.vis : "-";
-            tdReal.innerText = `${locText}-${visText}`;
-        }
-        realRow.appendChild(tdReal);
+        const td = document.createElement('td');
+        td.className = isAdminMode ? 'real-score-input' : 'real-score-cell';
+        td.innerHTML = isAdminMode ? `<input type="number" id="real_loc_${m.id}" value="${m.loc ?? ''}" min="0" max="${MAX_GOALS}"><input type="number" id="real_vis_${m.id}" value="${m.vis ?? ''}" min="0" max="${MAX_GOALS}">` : `${m.loc || '-'}-${m.vis || '-'}`;
+        realRow.appendChild(td);
     });
-
-    const tbody = document.getElementById("predsBody");
-    tbody.innerHTML = "";
-
-    let sortedParticipants = [...participants].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
-
-    sortedParticipants.forEach(p => {
-        let idx = participants.findIndex(item => item.name === p.name);
-        let tr = document.createElement("tr");
-        let tdName = document.createElement("td");
-        tdName.className = "name-col";
-        tdName.innerText = p.name;
-        tr.appendChild(tdName);
-
-        matches.forEach(m => {
-            let td = document.createElement("td");
-            if (!p.preds) p.preds = {};
-            if (!p.preds[m.id]) p.preds[m.id] = ["", ""];
-            let pr = p.preds[m.id];
-
-            if (isAdminMode) {
-                td.innerHTML = `
-                    <input type="number" id="p_${idx}_${m.id}_l" value="${pr[0] ?? ''}" min="0" max="${MAX_GOALS}">
-                    <input type="number" id="p_${idx}_${m.id}_v" value="${pr[1] ?? ''}" min="0" max="${MAX_GOALS}">
-                `;
-            } else {
-                td.className = "pred-cell";
-                let pL = (pr[0] !== "" && pr[0] != null) ? pr[0] : "-";
-                let pV = (pr[1] !== "" && pr[1] != null) ? pr[1] : "-";
-                let pts = 0;
-                let hasPlayed = (m.loc !== "" && m.vis !== "" && pr[0] !== "" && pr[1] !== "");
-                if (hasPlayed) {
-                    pts = calculateMatchPoints(pr[0], pr[1], m.loc, m.vis, m.sevIsLocal);
-                }
-                let colorClass = hasPlayed ? `points-${pts}` : '';
-                td.innerHTML = `
-                    <div class="pred-content ${colorClass}">
-                        <span>${pL}-${pV}</span>
-                        ${hasPlayed ? `<small style="font-size:9px; opacity:0.8;">(${pts}p)</small>` : ''}
-                    </div>
-                `;
-            }
-            tr.appendChild(td);
+    document.getElementById('predsBody').innerHTML = [...participants].sort(cmpName).map(p => {
+        const idx = participants.findIndex(x => x.name === p.name);
+        const cells = matches.map(m => {
+            const pr = (p.preds ||= {})[m.id] ||= ['', ''];
+            if (isAdminMode) return `<td><input type="number" id="p_${idx}_${m.id}_l" value="${pr[0] ?? ''}" min="0" max="${MAX_GOALS}"><input type="number" id="p_${idx}_${m.id}_v" value="${pr[1] ?? ''}" min="0" max="${MAX_GOALS}"></td>`;
+            const info = getMatchPredInfo(p, m);
+            return `<td class="pred-cell"><div class="pred-content ${info.hasPlayed ? `points-${info.pts}` : ''}"><span>${info.text}</span>${info.hasPlayed ? `<small style="font-size:9px;opacity:0.8;">(${info.pts}p)</small>` : ''}</div></td>`;
         });
-        tbody.appendChild(tr);
-    });
-}
-
-function addNewParticipant() {
-    if (!isAdminMode) return;
-    let nameInput = document.getElementById("newParticipantName");
-    let name = capText(nameInput.value, true);
-    
-    if (!name) {
-        alert("Por favor, introduce un nombre.");
-        return;
-    }
-    if (participants.some(p => p.name === name)) {
-        alert("Ese participante ya existe.");
-        return;
-    }
-    
-    let newPart = { name: name, v1: "", v2: "", preds: {} };
-    matches.forEach(m => { newPart.preds[m.id] = ["", ""]; });
-    
-    participants.push(newPart);
-    nameInput.value = "";
-    
-    saveLocalBackup();
-    renderAdminParticipantsList();
-    renderStandingsPreds();
-    renderPreds();
-    renderAllStandings();
-    alert(`¡Participante ${name} añadido! Recuerda pulsar "Guardar y Sincronizar en la Nube".`);
+        return `<tr><td class="name-col">${p.name}</td>${cells.join('')}</tr>`;
+    }).join('');
 }
 
 async function saveToSupabase(silent = false) {
     if (!isAdminMode) return;
-
-    const rv1El = document.getElementById("real_pos_v1");
-    const rv2El = document.getElementById("real_pos_v2");
-    if (rv1El && rv2El) {
-        realStandings.v1 = clampPos(rv1El.value);
-        realStandings.v2 = clampPos(rv2El.value);
-    }
-
-    matches.forEach(m => {
-        const lEl = document.getElementById(`real_loc_${m.id}`);
-        const vEl = document.getElementById(`real_vis_${m.id}`);
-        if (lEl && vEl) {
-            m.loc = clampGoal(lEl.value);
-            m.vis = clampGoal(vEl.value);
-        }
-    });
-
+    ['v1', 'v2'].forEach(k => { const el = document.getElementById(`real_pos_${k}`); if (el) realStandings[k] = clampPos(el.value); });
+    matches.forEach(m => { const l = document.getElementById(`real_loc_${m.id}`), v = document.getElementById(`real_vis_${m.id}`); if (l && v) { m.loc = clampGoal(l.value); m.vis = clampGoal(v.value); } });
     participants.forEach((p, idx) => {
-        const v1El = document.getElementById(`standings_v1_${idx}`);
-        const v2El = document.getElementById(`standings_v2_${idx}`);
-        if (v1El && v2El) {
-            p.v1 = clampPos(v1El.value);
-            p.v2 = clampPos(v2El.value);
-        }
-        matches.forEach(m => {
-            const lEl = document.getElementById(`p_${idx}_${m.id}_l`);
-            const vEl = document.getElementById(`p_${idx}_${m.id}_v`);
-            if (lEl && vEl) {
-                p.preds[m.id] = [clampGoal(lEl.value), clampGoal(vEl.value)];
-            }
-        });
+        ['v1', 'v2'].forEach(k => { const el = document.getElementById(`standings_${k}_${idx}`); if (el) p[k] = clampPos(el.value); });
+        matches.forEach(m => { const l = document.getElementById(`p_${idx}_${m.id}_l`), v = document.getElementById(`p_${idx}_${m.id}_v`); if (l && v) p.preds[m.id] = [clampGoal(l.value), clampGoal(v.value)]; });
     });
-
-    normalizeState();
-    saveLocalBackup();
-
-    const datosPorra = {
-        realStandings: realStandings,
-        participants: participants,
-        matches: matches,
-        adminPinHash: adminPinHash
-    };
-
-    if (!supabaseClient) {
-        setSyncStatus('err', `Sin cliente Supabase · Local ${nowStr()}`);
-        if (!silent) alert("Guardado en local, pero no hay conexión con Supabase.");
-        return;
-    }
-
-    setSyncStatus('local', `Guardando...`);
+    normalizeState(); saveLocalBackup();
+    const payload = { realStandings, participants, matches, adminPinHash };
+    if (!supabaseClient) { setSyncStatus('err', `Sin cliente Supabase · Local ${nowStr()}`); if (!silent) alert('Guardado en local, pero no hay conexión con Supabase.'); return; }
+    setSyncStatus('local', 'Guardando...');
     try {
-        let { error } = await supabaseClient
-            .from('estado_porra')
-            .upsert({ id: RECORD_ID, json_data: datosPorra }, { onConflict: 'id' });
-
+        const { error } = await supabaseClient.from('estado_porra').upsert({ id: RECORD_ID, json_data: payload }, { onConflict: 'id' });
         if (error) throw error;
-
         setSyncStatus('ok', `Sincronizado ${nowStr()}`);
-        if (!silent) {
-            alert("¡Guardado y sincronizado en la nube con éxito!");
-            switchTab('clasificacion');
-        }
+        if (!silent) { alert('¡Guardado y sincronizado en la nube con éxito!'); switchTab('clasificacion'); }
         renderAllStandings();
     } catch (err) {
-        console.error("Error al guardar:", err);
+        console.error('Error al guardar:', err);
         setSyncStatus('err', `Error al guardar en nube · Local ${nowStr()}`);
-        if (!silent) alert("⚠️ Error al sincronizar con Supabase (guardado en local): " + err.message);
+        if (!silent) alert('⚠️ Error al sincronizar con Supabase (guardado en local): ' + err.message);
     }
 }
 
 function getEvaluatedData() {
     return participants.map(p => {
-        let ptsV1 = 0, ptsV2 = 0;
-        let exactV1 = 0, exactV2 = 0;
-
+        let ptsV1 = 0, ptsV2 = 0, exactV1 = 0, exactV2 = 0;
         matches.forEach(m => {
-            let userPred = p.preds?.[m.id];
-            if (userPred) {
-                let matchPts = calculateMatchPoints(userPred[0], userPred[1], m.loc, m.vis, m.sevIsLocal);
-                if (m.half === 1) {
-                    ptsV1 += matchPts;
-                    if (matchPts === 6) exactV1++;
-                } else {
-                    ptsV2 += matchPts;
-                    if (matchPts === 6) exactV2++;
-                }
-            }
+            const pr = p.preds?.[m.id];
+            if (!pr) return;
+            const pts = calculateMatchPoints(pr[0], pr[1], m.loc, m.vis, m.sevIsLocal);
+            if (m.half === 1) { ptsV1 += pts; if (pts === 6) exactV1++; } else { ptsV2 += pts; if (pts === 6) exactV2++; }
         });
-
-        let posV1Pts = (realStandings.v1 !== "" && p.v1 === realStandings.v1) ? 10 : 0;
-        let posV2Pts = (realStandings.v2 !== "" && p.v2 === realStandings.v2) ? 10 : 0;
-
-        let totalV1 = ptsV1 + posV1Pts;
-        let totalV2 = ptsV2 + posV2Pts;
-        let totalGeneral = totalV1 + totalV2;
-        let totalExact = exactV1 + exactV2;
-
-        return { 
-            name: p.name, v1: p.v1, v2: p.v2,
-            ptsV1, posV1Pts, totalV1, exactV1,
-            ptsV2, posV2Pts, totalV2, exactV2,
-            totalGeneral, totalExact
-        };
+        const posV1Pts = realStandings.v1 !== '' && p.v1 === realStandings.v1 ? 10 : 0;
+        const posV2Pts = realStandings.v2 !== '' && p.v2 === realStandings.v2 ? 10 : 0;
+        const totalV1 = ptsV1 + posV1Pts, totalV2 = ptsV2 + posV2Pts;
+        return { name: p.name, v1: p.v1, v2: p.v2, ptsV1, posV1Pts, totalV1, exactV1, ptsV2, posV2Pts, totalV2, exactV2, totalGeneral: totalV1 + totalV2, totalExact: exactV1 + exactV2 };
     });
+}
+
+function fillStandingsTable(tbodyId, rows, finished, scoreKey, label, rowFn) {
+    document.getElementById(tbodyId).innerHTML = rows.map((p, idx) => {
+        const badge = idx === 0 && finished && p[scoreKey] > 0 ? `<span class="winner-badge">${label}</span>` : '';
+        return `<tr><td><strong>${idx + 1}º</strong></td><td style="text-align:left;font-weight:bold;">${p.name} ${badge}</td>${rowFn(p)}<td class="total-col">${p[scoreKey]}</td></tr>`;
+    }).join('');
 }
 
 function renderAllStandings() {
-    if (participants.length === 0) return;
-    let data = getEvaluatedData();
-    let matchesV1Finished = matches.filter(m => m.half === 1).every(m => m.loc !== "" && m.vis !== "") && realStandings.v1 !== "";
-    let matchesV2Finished = matches.filter(m => m.half === 2).every(m => m.loc !== "" && m.vis !== "") && realStandings.v2 !== "";
-    let totalFinished = matchesV1Finished && matchesV2Finished;
-
-    const sortRule = (a, b, scoreKey, exactKey) => {
-        if (b[scoreKey] !== a[scoreKey]) return b[scoreKey] - a[scoreKey];
-        if (b[exactKey] !== a[exactKey]) return b[exactKey] - a[exactKey];
-        return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
-    };
-
-    let sortedV1 = [...data].sort((a, b) => sortRule(a, b, 'totalV1', 'exactV1'));
-    const tbodyV1 = document.getElementById("clasifV1Body");
-    tbodyV1.innerHTML = "";
-    sortedV1.forEach((p, idx) => {
-        let badge = (idx === 0 && matchesV1Finished && p.totalV1 > 0) ? `<span class="winner-badge">🏆 Ganador 1ª Vuelta</span>` : "";
-        tbodyV1.innerHTML += `<tr><td><strong>${idx+1}º</strong></td><td style="text-align:left; font-weight:bold;">${p.name} ${badge}</td><td>${p.ptsV1}</td><td>${p.v1 !== "" ? p.v1 + "º" : "-"}</td><td>${p.posV1Pts}</td><td class="total-col">${p.totalV1}</td></tr>`;
-    });
-
-    let sortedV2 = [...data].sort((a, b) => sortRule(a, b, 'totalV2', 'exactV2'));
-    const tbodyV2 = document.getElementById("clasifV2Body");
-    tbodyV2.innerHTML = "";
-    sortedV2.forEach((p, idx) => {
-        let badge = (idx === 0 && matchesV2Finished && p.totalV2 > 0) ? `<span class="winner-badge">🏆 Ganador 2ª Vuelta</span>` : "";
-        tbodyV2.innerHTML += `<tr><td><strong>${idx+1}º</strong></td><td style="text-align:left; font-weight:bold;">${p.name} ${badge}</td><td>${p.ptsV2}</td><td>${p.v2 !== "" ? p.v2 + "º" : "-"}</td><td>${p.posV2Pts}</td><td class="total-col">${p.totalV2}</td></tr>`;
-    });
-
-    let sortedTotal = [...data].sort((a, b) => sortRule(a, b, 'totalGeneral', 'totalExact'));
-    const tbodyTotal = document.getElementById("clasifTotalBody");
-    tbodyTotal.innerHTML = "";
-    sortedTotal.forEach((p, idx) => {
-        let badge = (idx === 0 && totalFinished && p.totalGeneral > 0) ? `<span class="winner-badge">👑 Campeón General</span>` : "";
-        tbodyTotal.innerHTML += `<tr><td><strong>${idx+1}º</strong></td><td style="text-align:left; font-weight:bold;">${p.name} ${badge}</td><td>${p.totalV1}</td><td>${p.totalV2}</td><td class="total-col">${p.totalGeneral}</td></tr>`;
-    });
+    if (!participants.length) return;
+    const data = getEvaluatedData();
+    const v1Done = matches.filter(m => m.half === 1).every(m => m.loc !== '' && m.vis !== '') && realStandings.v1 !== '';
+    const v2Done = matches.filter(m => m.half === 2).every(m => m.loc !== '' && m.vis !== '') && realStandings.v2 !== '';
+    fillStandingsTable('clasifV1Body', [...data].sort(cmpStanding('totalV1', 'exactV1')), v1Done, 'totalV1', '🏆 Ganador 1ª Vuelta', p => `<td>${p.ptsV1}</td><td>${p.v1 !== '' ? p.v1 + 'º' : '-'}</td><td>${p.posV1Pts}</td>`);
+    fillStandingsTable('clasifV2Body', [...data].sort(cmpStanding('totalV2', 'exactV2')), v2Done, 'totalV2', '🏆 Ganador 2ª Vuelta', p => `<td>${p.ptsV2}</td><td>${p.v2 !== '' ? p.v2 + 'º' : '-'}</td><td>${p.posV2Pts}</td>`);
+    fillStandingsTable('clasifTotalBody', [...data].sort(cmpGeneral), v1Done && v2Done, 'totalGeneral', '👑 Campeón General', p => `<td>${p.totalV1}</td><td>${p.totalV2}</td>`);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-    cargarDatosSupabase();
-});
+document.addEventListener('DOMContentLoaded', cargarDatosSupabase);
 </script>
-
 </body>
 </html>
