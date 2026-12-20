@@ -31,6 +31,8 @@
         .tabs { display: flex; background: #e9ecef; border-bottom: 2px solid #ddd; overflow-x: auto; }
         .tab-btn { flex: 1; padding: 12px; text-align: center; background: #e9ecef; border: none; font-weight: bold; cursor: pointer; font-size: 13px; color: #555; white-space: nowrap; }
         .tab-btn.active { background: #fff; color: var(--primary); border-bottom: 3px solid var(--primary); }
+        .tab-btn.admin-tab { display: none; }
+        body.admin-mode .tab-btn.admin-tab { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
         .tab-content { display: none; padding: 15px; }
         .tab-content.active { display: block; }
         .rules-card { background: #fff8f8; border-left: 4px solid var(--primary); padding: 12px 16px; margin: 10px 0 15px 0; font-size: 13px; border-radius: 4px; }
@@ -99,6 +101,7 @@
     <div class="tabs">
         <button class="tab-btn active" onclick="switchTab('clasificacion')">🏆 Clasificación</button>
         <button class="tab-btn" onclick="switchTab('pronosticos')">📝 Pronósticos</button>
+        <button class="tab-btn admin-tab" onclick="switchTab('admin')">🛠️ Admin</button>
     </div>
 
     <div id="clasificacion" class="tab-content active">
@@ -133,58 +136,62 @@
             </table>
         </div>
 
-        <div class="admin-only-block">
-            <div class="section-title">Añadir Partido Oficial Extra (Copa, etc.)</div>
-            <div class="add-participant-box">
-                <input type="text" id="extraMatchLabel" maxlength="12" placeholder="ETIQUETA (EJ: COP1)" style="width:140px;">
-                <input type="text" id="extraMatchLocal" maxlength="10" placeholder="LOCAL (EJ: SEV)" style="width:110px;">
-                <input type="text" id="extraMatchVis" maxlength="10" placeholder="VISITANTE (EJ: BET)" style="width:130px;">
-                <select id="extraMatchHalf"><option value="1">Suma a 1ª Vuelta</option><option value="2">Suma a 2ª Vuelta</option></select>
-                <button class="main-btn" onclick="addExtraMatch()">➕ Añadir Partido</button>
-            </div>
-            <div id="adminExtraMatchesChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:15px;"></div>
-
-            <div class="section-title">Gestionar Participantes</div>
-            <div class="add-participant-box">
-                <input type="text" id="newParticipantName" maxlength="30" placeholder="NOMBRE PARTICIPANTE">
-                <button class="main-btn" onclick="addNewParticipant()">➕ Añadir Participante</button>
-            </div>
-            <div id="adminParticipantsChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:15px;"></div>
-
-            <div class="section-title">Respaldo JSON (Admin)</div>
-            <div class="add-participant-box">
-                <button class="main-btn" onclick="exportJsonBackup()">⬇️ Exportar JSON</button>
-                <label class="main-btn" style="background:#333;">⬆️ Importar JSON<input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" onchange="importJsonBackup(event)"></label>
-            </div>
-
-            <div class="section-title">Capturas para WhatsApp (Admin)</div>
-            <div class="add-participant-box">
-                <select id="waMatchSelect"></select>
-                <select id="waTopLimitSelect" title="Tamaño del ranking"><option value="3">Top 3</option><option value="5">Top 5</option><option value="12" selected>Top 12</option></select>
-                <button class="main-btn" onclick="renderWaCard('match')">⚽ 1. Partido</button>
-                <button class="main-btn" onclick="renderWaCard('v1')">1️⃣ 2. 1ª Vuelta</button>
-                <button class="main-btn" onclick="renderWaCard('v2')">2️⃣ 3. 2ª Vuelta</button>
-                <button class="main-btn" onclick="renderWaCard('mixed_all')">🔀 4. Mixta (1ª+2ª+Total)</button>
-                <button class="main-btn" onclick="renderWaCard('jornada')">📊 5. Jornada (Partido + Vuelta)</button>
-                <button class="main-btn" style="background:#1b5e20;" onclick="copyWaSummary()">📋 Copiar resumen</button>
-            </div>
-            <div id="waCardPreviewWrap" style="display:none; margin-bottom:20px; background:#f8f9fa; padding:12px; border-radius:6px; border:1px solid #ddd;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
-                    <strong id="waCardTitle" style="color:var(--primary); font-size:13px;">Vista previa</strong>
-                    <div style="display:flex; gap:8px;">
-                        <button class="main-btn" onclick="downloadWaCanvas()">📤 Compartir / Descargar PNG</button>
-                        <button class="main-btn" style="background:#555;" onclick="document.getElementById('waCardPreviewWrap').style.display='none'">Cerrar</button>
-                    </div>
-                </div>
-                <div style="overflow-x:auto;"><canvas id="waCanvas" width="1080" height="1350" style="max-width:100%; height:auto; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,0.15);"></canvas></div>
-            </div>
-
-            <div class="section-title">Acceso Admin (PIN)</div>
-            <div class="add-participant-box">
-                <button class="main-btn" style="background:#333;" onclick="changeAdminPin()">🔑 Cambiar PIN</button>
-                <button class="main-btn" style="background:#666;" onclick="exitAdminMode()">Salir de Admin</button>
-            </div>
+    <div id="admin" class="tab-content">
+        <div class="section-title">Añadir Partido Oficial Extra (Copa, etc.)</div>
+        <div class="add-participant-box">
+            <input type="text" id="extraMatchLabel" maxlength="12" placeholder="ETIQUETA (EJ: COP1)" style="width:140px;">
+            <input type="text" id="extraMatchLocal" maxlength="10" placeholder="LOCAL (EJ: SEV)" style="width:110px;">
+            <input type="text" id="extraMatchVis" maxlength="10" placeholder="VISITANTE (EJ: BET)" style="width:130px;">
+            <select id="extraMatchHalf"><option value="1">Suma a 1ª Vuelta</option><option value="2">Suma a 2ª Vuelta</option></select>
+            <button class="main-btn" onclick="addExtraMatch()">➕ Añadir Partido</button>
         </div>
+        <div id="adminExtraMatchesChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:15px;"></div>
+
+        <div class="section-title">Gestionar Participantes</div>
+        <div class="add-participant-box">
+            <input type="text" id="newParticipantName" maxlength="30" placeholder="NOMBRE PARTICIPANTE">
+            <button class="main-btn" onclick="addNewParticipant()">➕ Añadir Participante</button>
+        </div>
+        <div id="adminParticipantsChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:15px;"></div>
+
+        <div class="section-title">Respaldo JSON (Admin)</div>
+        <div class="add-participant-box">
+            <button class="main-btn" style="background:#1b5e20;" onclick="exportJsonBackup()">⬇️ Exportar JSON</button>
+            <label class="main-btn" style="background:#1b5e20;">⬆️ Importar JSON<input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" onchange="importJsonBackup(event)"></label>
+        </div>
+
+        <div class="section-title">Capturas para WhatsApp (Admin)</div>
+        <div class="add-participant-box">
+            <select id="waMatchSelect"></select>
+            <select id="waViewSelect" title="Tipo de captura">
+                <option value="match" selected>⚽ 1. Partido</option>
+                <option value="v1">1️⃣ 2. 1ª Vuelta</option>
+                <option value="v2">2️⃣ 3. 2ª Vuelta</option>
+                <option value="mixed_all">🔀 4. Mixta (1ª+2ª+Total)</option>
+                <option value="jornada">📊 5. Jornada (Partido + Vuelta)</option>
+            </select>
+            <select id="waTopLimitSelect" title="Tamaño del ranking"><option value="3">Top 3</option><option value="5">Top 5</option><option value="12" selected>Top 12</option></select>
+            <button class="main-btn" onclick="renderWaCard(document.getElementById('waViewSelect').value)">🖼️ Generar captura</button>
+            <button class="main-btn" style="background:#1b5e20;" onclick="copyWaSummary()">📋 Copiar resumen</button>
+        </div>
+        <div id="waCardPreviewWrap" style="display:none; margin-bottom:20px; background:#f8f9fa; padding:12px; border-radius:6px; border:1px solid #ddd;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+                <strong id="waCardTitle" style="color:var(--primary); font-size:13px;">Vista previa</strong>
+                <div style="display:flex; gap:8px;">
+                    <button class="main-btn" onclick="downloadWaCanvas()">📤 Compartir / Descargar PNG</button>
+                    <button class="main-btn" style="background:#1b5e20;" onclick="downloadWaCaptureJson()">⬇️ JSON captura</button>
+                    <button class="main-btn" style="background:#555;" onclick="document.getElementById('waCardPreviewWrap').style.display='none'">Cerrar</button>
+                </div>
+            </div>
+            <div style="overflow-x:auto;"><canvas id="waCanvas" width="1080" height="1350" style="max-width:100%; height:auto; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,0.15);"></canvas></div>
+        </div>
+
+        <div class="section-title">Acceso Admin (PIN)</div>
+        <div class="add-participant-box">
+            <button class="main-btn" style="background:#333;" onclick="changeAdminPin()">🔑 Cambiar PIN</button>
+            <button class="main-btn" style="background:#666;" onclick="exitAdminMode()">Salir de Admin</button>
+        </div>
+    </div>
 
         <div class="rules-card">
             <strong>Sistema de Puntuación:</strong>
@@ -220,7 +227,7 @@ const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON
 
 let participants = [], realStandings = { v1: "", v2: "" }, matches = [], adminPinHash = "";
 const wantsAdminParam = new URLSearchParams(location.search).get('admin') === '1';
-let isAdminMode = false, secretTapCount = 0, secretTapTimer = null, pinFailCount = 0, pinLockUntil = 0, pinMode = 'verify';
+let isAdminMode = false, secretTapCount = 0, secretTapTimer = null, pinFailCount = 0, pinLockUntil = 0, pinMode = 'verify', lastWaCaptureJson = null;
 
 const cleanSpaces = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 const capText = (val, upper = false) => { const s = cleanSpaces(val).slice(0, MAX_TEXT); return upper ? s.toUpperCase() : s; };
@@ -333,7 +340,7 @@ function handleSecretTitleTap() {
 }
 
 function changeAdminPin() { if (isAdminMode) openPinModal('change'); }
-function exitAdminMode() { isAdminMode = false; sessionStorage.removeItem(ADMIN_SESSION_KEY); applyAdminUI(); }
+function exitAdminMode() { isAdminMode = false; sessionStorage.removeItem(ADMIN_SESSION_KEY); if (document.getElementById('admin')?.classList.contains('active')) switchTab('clasificacion'); applyAdminUI(); }
 function syncAdminSessionAfterLoad() {
     if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1' && adminPinHash) isAdminMode = true;
     else if (wantsAdminParam && !isAdminMode) openPinModal(adminPinHash ? 'verify' : 'setup');
@@ -432,6 +439,14 @@ function exportJsonBackup() {
     const blob = new Blob([JSON.stringify({ leagueId: RECORD_ID, exportedAt: new Date().toISOString(), realStandings, participants, matches, adminPinHash }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = `porra-liga-id1-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function downloadWaCaptureJson() {
+    if (!isAdminMode || !lastWaCaptureJson) return;
+    const blob = new Blob([JSON.stringify(lastWaCaptureJson, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = `captura-${lastWaCaptureJson.view}-${Date.now()}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
@@ -568,6 +583,25 @@ function renderWaCard(mode) {
         ctx.textAlign = 'left'; y += rowH;
     });
     ctx.fillStyle = '#666'; ctx.font = '24px sans-serif'; ctx.fillText('porra.fernandez.click · Desempate: plenos (6p)', 48, canvas.height - 34);
+    lastWaCaptureJson = {
+        view: mode,
+        title: meta.title,
+        subtitle: meta.sub,
+        topLimit,
+        match: { id: match?.id, tag, local: match?.localAbbr, visitor: match?.visAbbr, result: res, half },
+        generatedAt: new Date().toISOString(),
+        rows: ranked.map((p, i) => ({
+            pos: i + 1,
+            name: p.name,
+            totalV1: p.totalV1,
+            totalV2: p.totalV2,
+            totalGeneral: p.totalGeneral,
+            exactV1: p.exactV1,
+            exactV2: p.exactV2,
+            totalExact: p.totalExact,
+            summary: rightTextFn(p)
+        }))
+    };
     document.getElementById('waCardTitle').innerText = meta.title;
     document.getElementById('waCardPreviewWrap').style.display = 'block';
 }
@@ -599,9 +633,12 @@ function copyWaSummary() {
 }
 
 function switchTab(tabId) {
+    if (tabId === 'admin' && !isAdminMode) tabId = 'clasificacion';
+    const order = ['clasificacion', 'pronosticos', 'admin'];
+    const idx = order.indexOf(tabId);
     document.querySelectorAll('.tab-content, .tab-btn').forEach(el => el.classList.remove('active'));
     document.getElementById(tabId).classList.add('active');
-    document.querySelectorAll('.tab-btn')[tabId === 'clasificacion' ? 0 : 1].classList.add('active');
+    document.querySelectorAll('.tab-btn')[idx >= 0 ? idx : 0].classList.add('active');
     if (tabId === 'clasificacion') renderAllStandings();
 }
 
