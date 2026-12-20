@@ -1,6 +1,4 @@
-import subprocess, os
-
-html_content = r'''<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -163,10 +161,11 @@ html_content = r'''<!DOCTYPE html>
             <div class="add-participant-box">
                 <select id="waMatchSelect"></select>
                 <select id="waTopLimitSelect" title="Tamaño del ranking"><option value="3">Top 3</option><option value="5">Top 5</option><option value="12" selected>Top 12</option></select>
-                <button class="main-btn" onclick="renderWaCard('top12')">🏆 Top en imagen</button>
-                <button class="main-btn" onclick="renderWaCard('match')">⚽ Vista Partido</button>
-                <button class="main-btn" onclick="renderWaCard('general')">📊 Vista General</button>
-                <button class="main-btn" onclick="renderWaCard('mixed')">🔀 Vista Mixto</button>
+                <button class="main-btn" onclick="renderWaCard('match')">⚽ 1. Partido</button>
+                <button class="main-btn" onclick="renderWaCard('v1')">1️⃣ 2. 1ª Vuelta</button>
+                <button class="main-btn" onclick="renderWaCard('v2')">2️⃣ 3. 2ª Vuelta</button>
+                <button class="main-btn" onclick="renderWaCard('mixed_all')">🔀 4. Mixta (1ª+2ª+Total)</button>
+                <button class="main-btn" onclick="renderWaCard('jornada')">📊 5. Jornada (Partido + Vuelta)</button>
                 <button class="main-btn" style="background:#1b5e20;" onclick="copyWaSummary()">📋 Copiar resumen</button>
             </div>
             <div id="waCardPreviewWrap" style="display:none; margin-bottom:20px; background:#f8f9fa; padding:12px; border-radius:6px; border:1px solid #ddd;">
@@ -505,32 +504,67 @@ function renderWaCard(mode) {
     const matchId = document.getElementById('waMatchSelect')?.value || matches[0]?.id;
     const topLimit = parseInt(document.getElementById('waTopLimitSelect')?.value || '12', 10);
     const { match, tag } = getMatchTag(matchId);
-    const ranked = [...getEvaluatedData()].sort(cmpGeneral).slice(0, topLimit);
+    const half = match?.half === 2 ? 2 : 1;
     const res = (match && match.loc !== '' && match.vis !== '') ? `${match.loc}-${match.vis}` : 'Pendiente';
-    const meta = {
-        top12:   { sub: `Ranking Rápido · Top ${topLimit} (Plenos)`, title: `Top ${topLimit} en imagen` },
-        match:   { sub: `${tag} ${match.localAbbr}-${match.visAbbr} (${res}) · Top ${topLimit}`, title: `Top ${topLimit} Vista Partido (${tag})` },
-        mixed:   { sub: `General + ${tag} ${match.localAbbr}-${match.visAbbr} (${res}) · Top ${topLimit}`, title: `Vista Mixto Top ${topLimit} (${tag})` },
-        general: { sub: `General (1ªV + 2ªV) · Top ${topLimit}`, title: `Top ${topLimit} Vista General` }
-    }[mode] || { sub: `General (1ªV + 2ªV) · Top ${topLimit}`, title: `Top ${topLimit} Vista General` };
+    const evalAll = getEvaluatedData();
+
+    let ranked = [];
+    let meta = {};
+    let rightTextFn = () => '';
+    let rightFont = 'bold 26px sans-serif';
+    let rightColor = '#8B0000';
+
+    if (mode === 'match') {
+        ranked = evalAll.map(p => {
+            const info = getMatchPredInfo(participants.find(x => x.name === p.name), match);
+            return { ...p, _info: info };
+        }).sort((a, b) => (b._info.pts - a._info.pts) || (b.totalGeneral - a.totalGeneral) || cmpName(a, b)).slice(0, topLimit);
+        meta = { sub: `Partido: ${tag} ${match.localAbbr}-${match.visAbbr} (${res}) · Top ${topLimit}`, title: `1. Vista Partido (${tag})` };
+        rightTextFn = p => `${p._info.text}  (+${p._info.pts}p)`;
+        rightFont = 'bold 26px monospace';
+        rightColor = '#333';
+    } else if (mode === 'v1') {
+        ranked = [...evalAll].sort(cmpStanding('totalV1', 'exactV1')).slice(0, topLimit);
+        meta = { sub: `Clasificación 1ª Vuelta · Top ${topLimit}`, title: `2. Clasificación 1ª Vuelta (Top ${topLimit})` };
+        rightTextFn = p => `${p.totalV1} pts · ${p.exactV1} plenos`;
+    } else if (mode === 'v2') {
+        ranked = [...evalAll].sort(cmpStanding('totalV2', 'exactV2')).slice(0, topLimit);
+        meta = { sub: `Clasificación 2ª Vuelta · Top ${topLimit}`, title: `3. Clasificación 2ª Vuelta (Top ${topLimit})` };
+        rightTextFn = p => `${p.totalV2} pts · ${p.exactV2} plenos`;
+    } else if (mode === 'mixed_all') {
+        ranked = [...evalAll].sort(cmpGeneral).slice(0, topLimit);
+        meta = { sub: `Mixta: 1ª Vta · 2ª Vta · Total General · Top ${topLimit}`, title: `4. Vista Mixta General (Top ${topLimit})` };
+        rightTextFn = p => `1ªV: ${p.totalV1}  |  2ªV: ${p.totalV2}  |  TOT: ${p.totalGeneral}`;
+        rightFont = 'bold 24px monospace';
+    } else if (mode === 'jornada') {
+        const halfScoreKey = half === 2 ? 'totalV2' : 'totalV1';
+        const halfExactKey = half === 2 ? 'exactV2' : 'exactV1';
+        ranked = [...evalAll].map(p => {
+            const info = getMatchPredInfo(participants.find(x => x.name === p.name), match);
+            return { ...p, _info: info };
+        }).sort(cmpStanding(halfScoreKey, halfExactKey)).slice(0, topLimit);
+        meta = { sub: `Jornada ${tag}: ${match.localAbbr}-${match.visAbbr} (${res}) + Clasif. ${half}ª Vuelta · Top ${topLimit}`, title: `5. Vista Jornada (${tag} + ${half}ª Vuelta)` };
+        rightTextFn = p => `${p._info.text} (+${p._info.pts}p) · ${half}ªV: ${p[halfScoreKey]} pts`;
+        rightFont = 'bold 24px monospace';
+        rightColor = '#333';
+    }
 
     const canvas = document.getElementById('waCanvas'), ctx = canvas.getContext('2d'), W = canvas.width, rowH = 84;
     canvas.height = Math.max(520, 235 + ranked.length * rowH + 85);
     ctx.fillStyle = '#f4f6f9'; ctx.fillRect(0, 0, W, canvas.height);
     ctx.fillStyle = '#8B0000'; ctx.fillRect(0, 0, W, 175);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 46px sans-serif'; ctx.fillText('PORRA (26-27) · DGN', 48, 78);
-    ctx.font = '28px sans-serif'; ctx.fillStyle = '#ffe6e6'; ctx.fillText(meta.sub, 48, 130);
+    ctx.font = '26px sans-serif'; ctx.fillStyle = '#ffe6e6'; ctx.fillText(meta.sub, 48, 130);
 
     let y = 235;
     ranked.forEach((p, i) => {
-        const info = getMatchPredInfo(participants.find(x => x.name === p.name), match);
         ctx.fillStyle = i % 2 === 0 ? '#fff' : '#fdf3f3'; ctx.fillRect(48, y - 46, W - 96, 74);
         ctx.fillStyle = i < 3 ? '#8B0000' : '#444'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(`${i + 1}º`, 68, y);
         ctx.fillStyle = '#111'; ctx.fillText(p.name, 145, y);
         ctx.textAlign = 'right';
-        ctx.fillStyle = mode === 'match' || mode === 'mixed' ? '#333' : '#8B0000';
-        ctx.font = mode === 'mixed' ? '25px monospace' : mode === 'match' ? '26px monospace' : 'bold 26px sans-serif';
-        ctx.fillText(mode === 'match' ? `${info.text}  (${info.pts}p)` : mode === 'mixed' ? `${info.text} (+${info.pts}p) · ${p.totalGeneral} pts` : mode === 'top12' ? `${p.totalGeneral} pts · ${p.totalExact} plenos` : `${p.totalGeneral} pts (${p.totalV1}/${p.totalV2})`, W - 68, y);
+        ctx.fillStyle = rightColor;
+        ctx.font = rightFont;
+        ctx.fillText(rightTextFn(p), W - 68, y);
         ctx.textAlign = 'left'; y += rowH;
     });
     ctx.fillStyle = '#666'; ctx.font = '24px sans-serif'; ctx.fillText('porra.fernandez.click · Desempate: plenos (6p)', 48, canvas.height - 34);
@@ -679,20 +713,3 @@ document.addEventListener('DOMContentLoaded', cargarDatosSupabase);
 </script>
 </body>
 </html>
-'''
-
-out_path = 'index.html'
-with open(out_path, 'w', encoding='utf-8') as f:
-    f.write(html_content.strip() + '\n')
-
-# Extract inline script and check syntax with node if available
-start = html_content.find('<script>') + len('<script>')
-end = html_content.rfind('</script>')
-js_code = html_content[start:end]
-with open('check_inline.js', 'w', encoding='utf-8') as f:
-    f.write(js_code)
-
-res = subprocess.run(['node', '--check', 'check_inline.js'], capture_output=True, text=True)
-os.remove('check_inline.js')
-print("node --check returncode:", res.returncode, res.stderr)
-print("bytes:", os.path.getsize(out_path), "lines:", len(html_content.splitlines()))
