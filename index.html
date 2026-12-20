@@ -1,4 +1,6 @@
-<!DOCTYPE html>
+import subprocess, os
+
+html_content = r'''<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -380,7 +382,7 @@ function renderAdminChips() {
         `<span class="participant-chip">${m.label || 'EXT'}: ${m.localAbbr}-${m.visAbbr} (${m.half}ªV)<button title="Eliminar partido" onclick="deleteExtraMatch('${m.id}')">✕</button></span>`
     ).join('');
     document.getElementById('adminParticipantsChips').innerHTML = [...participants].sort(cmpName).map(p =>
-        `<span class="participant-chip">${p.name}<button title="Eliminar participante" onclick="deleteParticipant('${p.name.replace(/'/g, "\'")}')">✕</button></span>`
+        `<span class="participant-chip">${p.name}<button title="Eliminar participante" onclick="deleteParticipant('${p.name.replace(/'/g, "\\'")}')">✕</button></span>`
     ).join('');
 }
 
@@ -483,7 +485,7 @@ function populateWaMatchSelect() {
 
 function calculateMatchPoints(predLoc, predVis, realLoc, realVis, sevIsLocal) {
     const pL = clampGoal(predLoc), pV = clampGoal(predVis), rL = clampGoal(realLoc), rV = clampGoal(realVis);
-    if (!pL || !pV || !rL || !rV) return 0;
+    if (pL === '' || pV === '' || rL === '' || rV === '') return 0;
     const [a, b, c, d] = [pL, pV, rL, rV].map(Number);
     if (a === c && b === d) return 6;
     const signOk = (a > b ? 1 : a < b ? -1 : 0) === (c > d ? 1 : c < d ? -1 : 0);
@@ -558,8 +560,7 @@ function copyWaSummary() {
     const leaders = hasRes && maxPts > 0 ? matchScores.filter(x => x.pts === maxPts).sort(cmpName) : [];
     const jornadaBlock = hasRes ? (leaders.length ? [`🔥 *Mayor puntuación en ${tag} (${maxPts} pts):*`, ...leaders.map(x => `• *${x.name}* (${x.text})`)] : [`🔥 *${tag}:* Sin aciertos puntuables.`]) : [`🔥 *${tag}:* Resultado aún pendiente.`];
     const topLines = evalData.slice(0, 5).map((p, i) => `${["🥇","🥈","🥉","4️⃣","5️⃣"][i]} *${p.name}* — ${p.totalGeneral} pts (${p.totalExact} plenos)`);
-    const msg = [`⚽ *PORRA DGN (26-27) · Cierre ${tag}*`, `Resultado: *${hasRes ? `${match.localAbbr} ${match.loc}-${match.vis} ${match.visAbbr}` : `${match.localAbbr}-${match.visAbbr}`}*`, '', ...jornadaBlock, '', '*Top 5 General:*', ...topLines, '', 'Consulta tabla y pronósticos: https://porra.fernandez.click'].join('
-');
+    const msg = [`⚽ *PORRA DGN (26-27) · Cierre ${tag}*`, `Resultado: *${hasRes ? `${match.localAbbr} ${match.loc}-${match.vis} ${match.visAbbr}` : `${match.localAbbr}-${match.visAbbr}`}*`, '', ...jornadaBlock, '', '*Top 5 General:*', ...topLines, '', 'Consulta tabla y pronósticos: https://porra.fernandez.click'].join('\n');
     navigator.clipboard?.writeText(msg).then(() => alert('Resumen copiado para WhatsApp.')).catch(() => prompt('Copia el resumen:', msg));
 }
 
@@ -678,3 +679,20 @@ document.addEventListener('DOMContentLoaded', cargarDatosSupabase);
 </script>
 </body>
 </html>
+'''
+
+out_path = 'index.html'
+with open(out_path, 'w', encoding='utf-8') as f:
+    f.write(html_content.strip() + '\n')
+
+# Extract inline script and check syntax with node if available
+start = html_content.find('<script>') + len('<script>')
+end = html_content.rfind('</script>')
+js_code = html_content[start:end]
+with open('check_inline.js', 'w', encoding='utf-8') as f:
+    f.write(js_code)
+
+res = subprocess.run(['node', '--check', 'check_inline.js'], capture_output=True, text=True)
+os.remove('check_inline.js')
+print("node --check returncode:", res.returncode, res.stderr)
+print("bytes:", os.path.getsize(out_path), "lines:", len(html_content.splitlines()))
