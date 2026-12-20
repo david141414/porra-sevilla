@@ -115,6 +115,27 @@
             font-size: 12px;
             color: #555;
         }
+        .top-action-bar.err {
+            background: #fef2f2;
+            color: #991b1b;
+            border-bottom-color: #fecaca;
+        }
+        .sync-status {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+            font-weight: 700;
+        }
+        .sync-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #10b981;
+            flex-shrink: 0;
+        }
+        .sync-dot.local { background: #f59e0b; }
+        .sync-dot.err { background: #dc2626; }
         .admin-only {
             display: none !important;
         }
@@ -216,6 +237,14 @@
         .points-2 { background-color: #cce5ff !important; color: #004085; border: 1px solid #b8daff; }
         .points-0 { background-color: #f8f9fa !important; color: #6c757d; }
         .points-10 { background-color: #d4edda !important; color: #155724; border: 1px solid #c3e6cb; }
+
+        /* Modal PIN (estilo Porra Express) */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000; backdrop-filter: blur(3px); }
+        .modal.show { display: flex; }
+        .modal-box { background: #fff; border-radius: 14px; max-width: 400px; width: 100%; padding: 22px 20px; text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,.25); }
+        .modal-sub { font-size: 13px; color: #666; margin: 0 0 14px 0; }
+        .modal-box input[type="password"] { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; text-align: center; font-size: 18px; letter-spacing: 6px; margin-bottom: 14px; }
+        .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
     </style>
 </head>
 <body>
@@ -236,8 +265,11 @@
         </div>
     </header>
 
-    <div class="top-action-bar">
-        <span id="lastUpdate" style="font-size: 11px; color: #777;">Sincronizado</span>
+    <div id="syncBar" class="top-action-bar">
+        <div class="sync-status">
+            <span id="syncDot" class="sync-dot local"></span>
+            <span id="lastUpdate">Iniciando...</span>
+        </div>
         <div style="display:flex; gap:8px; align-items:center;">
             <button class="main-btn admin-only" onclick="saveToSupabase()">💾 Guardar y Sincronizar en la Nube</button>
             <button class="main-btn" style="background:#555;" onclick="cargarDatosSupabase()">🔄 Recargar</button>
@@ -339,9 +371,9 @@
         <div class="admin-only-block">
             <div class="section-title">Añadir Partido Oficial Extra (Copa, etc.)</div>
             <div class="add-participant-box">
-                <input type="text" id="extraMatchLabel" placeholder="ETIQUETA (EJ: COP1)" style="width:140px;">
-                <input type="text" id="extraMatchLocal" placeholder="LOCAL (EJ: SEV)" style="width:110px;">
-                <input type="text" id="extraMatchVis" placeholder="VISITANTE (EJ: BET)" style="width:130px;">
+                <input type="text" id="extraMatchLabel" maxlength="12" placeholder="ETIQUETA (EJ: COP1)" style="width:140px;">
+                <input type="text" id="extraMatchLocal" maxlength="10" placeholder="LOCAL (EJ: SEV)" style="width:110px;">
+                <input type="text" id="extraMatchVis" maxlength="10" placeholder="VISITANTE (EJ: BET)" style="width:130px;">
                 <select id="extraMatchHalf">
                     <option value="1">Suma a 1ª Vuelta</option>
                     <option value="2">Suma a 2ª Vuelta</option>
@@ -352,7 +384,7 @@
 
             <div class="section-title">Gestionar Participantes</div>
             <div class="add-participant-box">
-                <input type="text" id="newParticipantName" placeholder="NOMBRE PARTICIPANTE">
+                <input type="text" id="newParticipantName" maxlength="30" placeholder="NOMBRE PARTICIPANTE">
                 <button class="main-btn" onclick="addNewParticipant()">➕ Añadir Participante</button>
             </div>
             <div id="adminParticipantsChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:15px;"></div>
@@ -384,13 +416,19 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
                     <strong id="waCardTitle" style="color:var(--primary); font-size:13px;">Vista previa</strong>
                     <div style="display:flex; gap:8px;">
-                        <button class="main-btn" onclick="downloadWaCanvas()">💾 Descargar PNG</button>
+                        <button class="main-btn" onclick="downloadWaCanvas()">📤 Compartir / Descargar PNG</button>
                         <button class="main-btn" style="background:#555;" onclick="document.getElementById('waCardPreviewWrap').style.display='none'">Cerrar</button>
                     </div>
                 </div>
                 <div style="overflow-x:auto;">
                     <canvas id="waCanvas" width="1080" height="1350" style="max-width:100%; height:auto; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,0.15);"></canvas>
                 </div>
+            </div>
+
+            <div class="section-title">Acceso Admin (PIN)</div>
+            <div class="add-participant-box">
+                <button class="main-btn" style="background:#333;" onclick="changeAdminPin()">🔑 Cambiar PIN</button>
+                <button class="main-btn" style="background:#666;" onclick="exitAdminMode()">Salir de Admin</button>
             </div>
         </div>
 
@@ -406,32 +444,249 @@
     </div>
 </div>
 
+<div id="pinModal" class="modal">
+    <div class="modal-box">
+        <h3 id="pinModalTitle" style="margin:0 0 8px 0;">PIN de Administrador</h3>
+        <p id="pinModalDesc" class="modal-sub">Introduce el PIN para activar el modo admin.</p>
+        <input type="password" id="pinInput" inputmode="numeric" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter')submitPinModal()">
+        <div class="modal-actions">
+            <button class="main-btn" style="background:#666;" onclick="togglePinModal(false)">Cancelar</button>
+            <button id="pinSubmitBtn" class="main-btn" onclick="submitPinModal()">Entrar</button>
+        </div>
+    </div>
+</div>
+
 <script>
 const SUPABASE_URL = 'https://ihclmujluncxhamwitke.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ZXIHIzVBFmjgdwxS-6zOaA_djTCpQh6';
+const RECORD_ID = 1;
+const BACKUP_KEY = 'porra_liga_backup_v1';
+const ADMIN_SESSION_KEY = 'porra_liga_admin_ok';
+const PIN_SALT = 'porra_liga_v1';
+const MAX_GOALS = 9;
+const MAX_TEXT = 30;
 
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
 
 let participants = [];
 let realStandings = { v1: "", v2: "" };
 let matches = [];
+let adminPinHash = "";
 const teamAbbreviations = [
     "RAY", "ATH", "ATM", "ESP", "VAL", "DEP", "BAR", "LEV", "RMA", "OSA", 
     "GET", "ALA", "BET", "RSO", "MAL", "ELC", "RAC", "VIL", "CEL"
 ];
 
-let isAdminMode = new URLSearchParams(window.location.search).get('admin') === '1';
+const wantsAdminParam = new URLSearchParams(window.location.search).get('admin') === '1';
+let isAdminMode = false;
 let secretTapCount = 0;
 let secretTapTimer = null;
+let pinFailCount = 0;
+let pinLockUntil = 0;
+let pinMode = 'verify';
+
+const cleanSpaces = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+const capText = (val, upper = false) => {
+    const s = cleanSpaces(val).slice(0, MAX_TEXT);
+    return upper ? s.toUpperCase() : s;
+};
+const clampGoal = val => {
+    const s = String(val ?? '').trim();
+    if (s === '') return '';
+    const n = parseInt(s, 10);
+    if (isNaN(n)) return '';
+    return String(Math.min(MAX_GOALS, Math.max(0, n)));
+};
+const clampPos = val => {
+    const s = String(val ?? '').trim();
+    if (s === '') return '';
+    const n = parseInt(s, 10);
+    if (isNaN(n)) return '';
+    return String(Math.min(20, Math.max(1, n)));
+};
+const nowStr = () => new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+function setSyncStatus(mode, text) {
+    const bar = document.getElementById('syncBar');
+    const dot = document.getElementById('syncDot');
+    const label = document.getElementById('lastUpdate');
+    bar.classList.toggle('err', mode === 'err');
+    dot.className = 'sync-dot' + (mode === 'ok' ? '' : mode === 'err' ? ' err' : ' local');
+    label.textContent = text;
+}
+
+function normalizeState() {
+    adminPinHash = typeof adminPinHash === 'string' ? adminPinHash.trim() : '';
+    realStandings = {
+        v1: clampPos(realStandings?.v1),
+        v2: clampPos(realStandings?.v2)
+    };
+    if (!Array.isArray(matches) || !matches.length) inicializarPartidos();
+
+    let leagueIdx = 0;
+    matches = matches.map(m => {
+        const isExtra = Boolean(m?.isExtra);
+        let localAbbr = capText(m?.localAbbr, true);
+        let visAbbr = capText(m?.visAbbr, true);
+        let sevIsLocal = typeof m?.sevIsLocal === 'boolean' ? m.sevIsLocal : (localAbbr === 'SEV');
+
+        if (!isExtra) {
+            const oppIdx = leagueIdx % 19;
+            const isHome = (leagueIdx % 2 === 0);
+            const oppAbbr = teamAbbreviations[oppIdx];
+            localAbbr = localAbbr || (isHome ? 'SEV' : oppAbbr);
+            visAbbr = visAbbr || (isHome ? oppAbbr : 'SEV');
+            sevIsLocal = typeof m?.sevIsLocal === 'boolean' ? m.sevIsLocal : isHome;
+            leagueIdx++;
+        }
+
+        const half = m?.half === 2 ? 2 : 1;
+        const label = capText(m?.label || '', true);
+        return {
+            id: capText(m?.id || `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+            name: capText(m?.name || `${label || 'PARTIDO'}: ${localAbbr} vs ${visAbbr}`),
+            label,
+            sevIsLocal,
+            loc: clampGoal(m?.loc),
+            vis: clampGoal(m?.vis),
+            half,
+            localAbbr: localAbbr || 'SEV',
+            visAbbr: visAbbr || 'RIV',
+            isExtra
+        };
+    });
+
+    const validIds = new Set(matches.map(m => m.id));
+    participants = (Array.isArray(participants) ? participants : [])
+        .map(p => {
+            const name = capText(p?.name, true);
+            if (!name) return null;
+            const cleanPreds = {};
+            validIds.forEach(id => {
+                const raw = p?.preds?.[id];
+                cleanPreds[id] = Array.isArray(raw)
+                    ? [clampGoal(raw[0]), clampGoal(raw[1])]
+                    : ['', ''];
+            });
+            return {
+                name,
+                v1: clampPos(p?.v1),
+                v2: clampPos(p?.v2),
+                preds: cleanPreds
+            };
+        })
+        .filter(Boolean);
+}
+
+function saveLocalBackup() {
+    try {
+        localStorage.setItem(BACKUP_KEY, JSON.stringify({
+            savedAt: new Date().toISOString(),
+            realStandings,
+            participants,
+            matches,
+            adminPinHash
+        }));
+    } catch {}
+}
+
+function togglePinModal(show) {
+    document.getElementById('pinModal').classList.toggle('show', show);
+}
+
+async function hashPin(pin) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${PIN_SALT}:${pin}`));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function openPinModal(mode) {
+    pinMode = mode;
+    const title = document.getElementById('pinModalTitle');
+    const desc = document.getElementById('pinModalDesc');
+    const btn = document.getElementById('pinSubmitBtn');
+    if (mode === 'setup') {
+        title.textContent = 'Configurar PIN inicial';
+        desc.textContent = 'Crea un PIN numérico de 4 a 8 dígitos. Solo se guardará su hash.';
+        btn.textContent = 'Guardar PIN';
+    } else if (mode === 'change') {
+        title.textContent = 'Nuevo PIN de Administrador';
+        desc.textContent = 'Introduce el nuevo PIN numérico (4 a 8 dígitos).';
+        btn.textContent = 'Actualizar';
+    } else {
+        title.textContent = 'PIN de Administrador';
+        desc.textContent = 'Introduce el PIN para activar el modo admin.';
+        btn.textContent = 'Entrar';
+    }
+    const inp = document.getElementById('pinInput');
+    inp.value = '';
+    togglePinModal(true);
+    setTimeout(() => inp.focus(), 50);
+}
+
+async function submitPinModal() {
+    const pin = String(document.getElementById('pinInput').value || '').trim();
+    if (pinMode === 'setup' || pinMode === 'change') {
+        if (!/^\d{4,8}$/.test(pin)) return alert('Usa entre 4 y 8 números.');
+        adminPinHash = await hashPin(pin);
+        sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+        isAdminMode = true;
+        togglePinModal(false);
+        await saveToSupabase(true);
+        alert(pinMode === 'setup' ? 'PIN configurado.' : 'PIN actualizado.');
+        return;
+    }
+    if (Date.now() < pinLockUntil) {
+        const seg = Math.ceil((pinLockUntil - Date.now()) / 1000);
+        return alert(`Demasiados intentos. Espera ${seg} s.`);
+    }
+    if (!adminPinHash) {
+        togglePinModal(false);
+        openPinModal('setup');
+        return;
+    }
+    if ((await hashPin(pin)) === adminPinHash) {
+        pinFailCount = 0;
+        sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+        isAdminMode = true;
+        togglePinModal(false);
+        applyAdminUI();
+    } else {
+        pinFailCount++;
+        if (pinFailCount >= 5) { pinLockUntil = Date.now() + 30000; pinFailCount = 0; }
+        alert('PIN incorrecto.');
+    }
+}
 
 function handleSecretTitleTap() {
     secretTapCount++;
     clearTimeout(secretTapTimer);
     secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1400);
-    if (secretTapCount >= 5) {
-        secretTapCount = 0;
-        isAdminMode = !isAdminMode;
+    if (secretTapCount < 5) return;
+    secretTapCount = 0;
+    if (isAdminMode) { exitAdminMode(); return; }
+    if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1' && adminPinHash) {
+        isAdminMode = true;
         applyAdminUI();
+        return;
+    }
+    openPinModal(adminPinHash ? 'verify' : 'setup');
+}
+
+function changeAdminPin() {
+    if (isAdminMode) openPinModal('change');
+}
+
+function exitAdminMode() {
+    isAdminMode = false;
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    applyAdminUI();
+}
+
+function syncAdminSessionAfterLoad() {
+    if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1' && adminPinHash) {
+        isAdminMode = true;
+    } else if (wantsAdminParam && !isAdminMode) {
+        openPinModal(adminPinHash ? 'verify' : 'setup');
     }
 }
 
@@ -476,50 +731,75 @@ function inicializarPartidos() {
 
 async function cargarDatosSupabase() {
     inicializarPartidos();
+    let loadedBackup = false;
+    try {
+        const rawBk = localStorage.getItem(BACKUP_KEY);
+        if (rawBk) {
+            const bk = JSON.parse(rawBk);
+            if (bk && Array.isArray(bk.participants) && Array.isArray(bk.matches)) {
+                participants = bk.participants;
+                realStandings = bk.realStandings || { v1: "", v2: "" };
+                matches = bk.matches;
+                adminPinHash = bk.adminPinHash || "";
+                normalizeState();
+                loadedBackup = true;
+            }
+        }
+    } catch {}
+
+    if (loadedBackup) {
+        syncAdminSessionAfterLoad();
+        applyAdminUI();
+        setSyncStatus('local', `Local · Sincronizando...`);
+    } else {
+        setSyncStatus('local', `Sincronizando...`);
+    }
+
+    if (!supabaseClient) {
+        setSyncStatus('err', `Sin cliente Supabase · Modo local ${nowStr()}`);
+        return;
+    }
+
     try {
         let { data, error } = await supabaseClient
             .from('estado_porra')
             .select('json_data')
-            .eq('id', 1)
+            .eq('id', RECORD_ID)
             .single();
 
         if (error) throw error;
         if (data && data.json_data) {
             let parsed = typeof data.json_data === 'string' ? JSON.parse(data.json_data) : data.json_data;
-            if (parsed && parsed.participants) {
-                participants = parsed.participants;
-                realStandings = parsed.realStandings || { v1: "", v2: "" };
-                if (parsed.matches && parsed.matches.length > 0) {
-                    matches = parsed.matches;
-                    let leagueIdx = 0;
-                    matches.forEach((m) => {
-                        if (!m.isExtra) {
-                            let oppIdx = leagueIdx % 19;
-                            let isHome = ((leagueIdx + 1) % 2 !== 0);
-                            let oppAbbr = teamAbbreviations[oppIdx];
-                            m.localAbbr = m.localAbbr || (isHome ? "SEV" : oppAbbr);
-                            m.visAbbr = m.visAbbr || (isHome ? oppAbbr : "SEV");
-                            if (typeof m.sevIsLocal !== "boolean") m.sevIsLocal = (m.localAbbr === "SEV");
-                            leagueIdx++;
-                        }
-                    });
+            if (parsed) {
+                adminPinHash = typeof parsed.adminPinHash === 'string' ? parsed.adminPinHash.trim() : adminPinHash;
+                if (parsed.participants) {
+                    participants = parsed.participants;
+                    realStandings = parsed.realStandings || { v1: "", v2: "" };
+                    if (parsed.matches && parsed.matches.length > 0) {
+                        matches = parsed.matches;
+                    }
                 }
+                normalizeState();
+                saveLocalBackup();
             }
         }
+        syncAdminSessionAfterLoad();
+        applyAdminUI();
+        setSyncStatus('ok', `Sincronizado ${nowStr()}`);
     } catch (err) {
         console.error("Error al cargar de Supabase", err);
+        syncAdminSessionAfterLoad();
+        applyAdminUI();
+        setSyncStatus('err', loadedBackup ? `Error Supabase (modo local) ${nowStr()}` : `Error Supabase ${nowStr()}`);
     }
-
-    applyAdminUI();
-    document.getElementById("lastUpdate").innerText = "Sincronizado: " + new Date().toLocaleTimeString();
 }
 
 function addExtraMatch() {
     if (!isAdminMode) return;
-    const label = (document.getElementById("extraMatchLabel").value.trim().toUpperCase()) || "EXT";
-    const local = document.getElementById("extraMatchLocal").value.trim().toUpperCase();
-    const vis = document.getElementById("extraMatchVis").value.trim().toUpperCase();
-    const half = parseInt(document.getElementById("extraMatchHalf").value, 10);
+    const label = capText(document.getElementById("extraMatchLabel").value, true) || "EXT";
+    const local = capText(document.getElementById("extraMatchLocal").value, true);
+    const vis = capText(document.getElementById("extraMatchVis").value, true);
+    const half = parseInt(document.getElementById("extraMatchHalf").value, 10) === 2 ? 2 : 1;
 
     if (!local || !vis) {
         alert("Introduce el equipo local y el visitante.");
@@ -556,6 +836,8 @@ function addExtraMatch() {
     document.getElementById("extraMatchLocal").value = "";
     document.getElementById("extraMatchVis").value = "";
 
+    normalizeState();
+    saveLocalBackup();
     populateWaMatchSelect();
     renderAdminExtraMatchesList();
     renderPreds();
@@ -572,6 +854,7 @@ function deleteExtraMatch(matchId) {
         if (p.preds && p.preds[matchId]) delete p.preds[matchId];
     });
 
+    saveLocalBackup();
     populateWaMatchSelect();
     renderAdminExtraMatchesList();
     renderPreds();
@@ -590,7 +873,7 @@ function renderAdminExtraMatchesList() {
 function renderAdminParticipantsList() {
     const box = document.getElementById("adminParticipantsChips");
     if (!box) return;
-    const sorted = [...participants].sort((a, b) => a.name.localeCompare(b.name));
+    const sorted = [...participants].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
     box.innerHTML = sorted.map(p => {
         const safe = p.name.replace(/'/g, "\\'");
         return `<span class="participant-chip">${p.name}<button title="Eliminar participante" onclick="deleteParticipant('${safe}')">✕</button></span>`;
@@ -603,6 +886,7 @@ function deleteParticipant(name) {
         return;
     }
     participants = participants.filter(p => p.name !== name);
+    saveLocalBackup();
     renderAdminParticipantsList();
     renderStandingsPreds();
     renderPreds();
@@ -612,12 +896,14 @@ function deleteParticipant(name) {
 
 function exportJsonBackup() {
     if (!isAdminMode) return;
+    normalizeState();
     const payload = {
-        leagueId: 1,
+        leagueId: RECORD_ID,
         exportedAt: new Date().toISOString(),
         realStandings,
         participants,
-        matches
+        matches,
+        adminPinHash
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -626,7 +912,7 @@ function exportJsonBackup() {
     a.href = url;
     a.download = `porra-liga-id1-${stamp}.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 function importJsonBackup(event) {
@@ -643,12 +929,24 @@ function importJsonBackup(event) {
                 alert("El JSON no tiene la estructura esperada (participants / matches).");
                 return;
             }
-            if (!confirm("Esto reemplazará los datos actuales en memoria (no toca id=2 de Copa). ¿Continuar?")) return;
+
+            const prevHash = adminPinHash;
+            const prevStandings = { ...realStandings };
+            const hasStandings = data.realStandings && (data.realStandings.v1 !== "" || data.realStandings.v2 !== "");
+            const keepStandings = !hasStandings && (prevStandings.v1 !== "" || prevStandings.v2 !== "");
+
+            const msg = keepStandings
+                ? "El JSON no trae posiciones reales de vuelta. Se conservarán las actuales y tu PIN. ¿Continuar?"
+                : "Esto reemplazará los datos actuales en memoria (no toca id=2 de Copa) y conservará tu PIN si el JSON no trae uno. ¿Continuar?";
+            if (!confirm(msg)) return;
 
             participants = data.participants;
-            realStandings = data.realStandings || { v1: "", v2: "" };
+            realStandings = keepStandings ? prevStandings : (data.realStandings || { v1: "", v2: "" });
             matches = data.matches;
+            adminPinHash = (typeof data.adminPinHash === 'string' && data.adminPinHash.trim()) ? data.adminPinHash.trim() : prevHash;
 
+            normalizeState();
+            saveLocalBackup();
             applyAdminUI();
             alert('Respaldo cargado. Revisa y pulsa "Guardar y Sincronizar en la Nube" para subirlo a id=1.');
         } catch (err) {
@@ -692,10 +990,9 @@ function renderWaCard(mode) {
     const sortRule = (a, b) =>
         (b.totalGeneral - a.totalGeneral) ||
         (b.totalExact - a.totalExact) ||
-        a.name.localeCompare(b.name);
+        a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
     const ranked = [...evalData].sort(sortRule).slice(0, topLimit);
 
-    // Rótulo limpio: 'general' nunca incluye el último partido seleccionado
     let subtitle = `Clasificación General · Top ${topLimit}`;
     let titleText = `Top ${topLimit} Vista General`;
     if (mode === "top12") {
@@ -715,7 +1012,6 @@ function renderWaCard(mode) {
     const ctx = canvas.getContext("2d");
     const W = canvas.width;
 
-    // Ajuste dinámico de altura para Top 3, 5 o 12
     const headerH = 175;
     const footerH = 85;
     const rowH = 84;
@@ -780,11 +1076,25 @@ function renderWaCard(mode) {
 }
 
 function downloadWaCanvas() {
+    if (!isAdminMode) return;
     const canvas = document.getElementById("waCanvas");
-    const link = document.createElement("a");
-    link.download = `porra-whatsapp-${Date.now()}.png`;
-    link.href = canvas.toDataURL("image/png");
-    link.click();
+    const fname = `porra-whatsapp-${Date.now()}.png`;
+    canvas.toBlob(async blob => {
+        if (!blob) return;
+        const file = new File([blob], fname, { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+                await navigator.share({ files: [file], title: "Porra (26-27) · DGN" });
+                return;
+            } catch {}
+        }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.download = fname;
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }, "image/png");
 }
 
 function copyWaSummary() {
@@ -795,7 +1105,7 @@ function copyWaSummary() {
     const evalData = getEvaluatedData().sort((a, b) =>
         (b.totalGeneral - a.totalGeneral) ||
         (b.totalExact - a.totalExact) ||
-        a.name.localeCompare(b.name)
+        a.name.localeCompare(b.name, 'es', { sensitivity: 'base' })
     );
 
     const resTxt = (match && match.loc !== "" && match.vis !== "")
@@ -814,7 +1124,7 @@ function copyWaSummary() {
 
     const maxPts = Math.max(0, ...matchScores.map(x => x.pts));
     const jornadaLeaders = hasMatchResult && maxPts > 0
-        ? matchScores.filter(x => x.pts === maxPts).sort((a, b) => a.name.localeCompare(b.name))
+        ? matchScores.filter(x => x.pts === maxPts).sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
         : [];
 
     const jornadaBlock = hasMatchResult
@@ -874,9 +1184,11 @@ function switchTab(tabId) {
 }
 
 function calculateMatchPoints(predLoc, predVis, realLoc, realVis, sevIsLocal) {
-    if (predLoc === "" || predVis === "" || realLoc === "" || realVis === "" || isNaN(predLoc) || isNaN(predVis) || isNaN(realLoc) || isNaN(realVis)) return 0;
-    let pL = parseInt(predLoc), pV = parseInt(predVis);
-    let rL = parseInt(realLoc), rV = parseInt(realVis);
+    const pLStr = clampGoal(predLoc), pVStr = clampGoal(predVis);
+    const rLStr = clampGoal(realLoc), rVStr = clampGoal(realVis);
+    if (pLStr === "" || pVStr === "" || rLStr === "" || rVStr === "") return 0;
+    let pL = parseInt(pLStr, 10), pV = parseInt(pVStr, 10);
+    let rL = parseInt(rLStr, 10), rV = parseInt(rVStr, 10);
     
     if (pL === rL && pV === rV) return 6;
     
@@ -897,7 +1209,7 @@ function calculateMatchPoints(predLoc, predVis, realLoc, realVis, sevIsLocal) {
 function renderStandingsPreds() {
     const tbody = document.getElementById("standingsPredsBody");
     tbody.innerHTML = "";
-    let sortedParticipants = [...participants].sort((a, b) => a.name.localeCompare(b.name));
+    let sortedParticipants = [...participants].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
     sortedParticipants.forEach(p => {
         let idx = participants.findIndex(item => item.name === p.name);
         let tr = document.createElement("tr");
@@ -910,12 +1222,12 @@ function renderStandingsPreds() {
             `;
         } else {
             let v1Val = p.v1 !== "" && p.v1 != null ? p.v1 + "º" : "-";
-            let v1Hit = (realStandings.v1 !== "" && p.v1 !== "" && parseInt(p.v1) === parseInt(realStandings.v1));
+            let v1Hit = (realStandings.v1 !== "" && p.v1 !== "" && parseInt(p.v1, 10) === parseInt(realStandings.v1, 10));
             let v1Class = v1Hit ? "points-10" : "";
             let v1Pts = v1Hit ? `<small style="font-size:9px; opacity:0.8;">(10p)</small>` : "";
 
             let v2Val = p.v2 !== "" && p.v2 != null ? p.v2 + "º" : "-";
-            let v2Hit = (realStandings.v2 !== "" && p.v2 !== "" && parseInt(p.v2) === parseInt(realStandings.v2));
+            let v2Hit = (realStandings.v2 !== "" && p.v2 !== "" && parseInt(p.v2, 10) === parseInt(realStandings.v2, 10));
             let v2Class = v2Hit ? "points-10" : "";
             let v2Pts = v2Hit ? `<small style="font-size:9px; opacity:0.8;">(10p)</small>` : "";
 
@@ -949,8 +1261,8 @@ function renderPreds() {
         if (isAdminMode) {
             tdReal.className = "real-score-input";
             tdReal.innerHTML = `
-                <input type="number" id="real_loc_${m.id}" value="${m.loc ?? ''}" min="0">
-                <input type="number" id="real_vis_${m.id}" value="${m.vis ?? ''}" min="0">
+                <input type="number" id="real_loc_${m.id}" value="${m.loc ?? ''}" min="0" max="${MAX_GOALS}">
+                <input type="number" id="real_vis_${m.id}" value="${m.vis ?? ''}" min="0" max="${MAX_GOALS}">
             `;
         } else {
             tdReal.className = "real-score-cell";
@@ -964,7 +1276,7 @@ function renderPreds() {
     const tbody = document.getElementById("predsBody");
     tbody.innerHTML = "";
 
-    let sortedParticipants = [...participants].sort((a, b) => a.name.localeCompare(b.name));
+    let sortedParticipants = [...participants].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
 
     sortedParticipants.forEach(p => {
         let idx = participants.findIndex(item => item.name === p.name);
@@ -982,8 +1294,8 @@ function renderPreds() {
 
             if (isAdminMode) {
                 td.innerHTML = `
-                    <input type="number" id="p_${idx}_${m.id}_l" value="${pr[0] ?? ''}" min="0">
-                    <input type="number" id="p_${idx}_${m.id}_v" value="${pr[1] ?? ''}" min="0">
+                    <input type="number" id="p_${idx}_${m.id}_l" value="${pr[0] ?? ''}" min="0" max="${MAX_GOALS}">
+                    <input type="number" id="p_${idx}_${m.id}_v" value="${pr[1] ?? ''}" min="0" max="${MAX_GOALS}">
                 `;
             } else {
                 td.className = "pred-cell";
@@ -1011,7 +1323,7 @@ function renderPreds() {
 function addNewParticipant() {
     if (!isAdminMode) return;
     let nameInput = document.getElementById("newParticipantName");
-    let name = nameInput.value.trim().toUpperCase();
+    let name = capText(nameInput.value, true);
     
     if (!name) {
         alert("Por favor, introduce un nombre.");
@@ -1028,6 +1340,7 @@ function addNewParticipant() {
     participants.push(newPart);
     nameInput.value = "";
     
+    saveLocalBackup();
     renderAdminParticipantsList();
     renderStandingsPreds();
     renderPreds();
@@ -1035,22 +1348,22 @@ function addNewParticipant() {
     alert(`¡Participante ${name} añadido! Recuerda pulsar "Guardar y Sincronizar en la Nube".`);
 }
 
-async function saveToSupabase() {
+async function saveToSupabase(silent = false) {
     if (!isAdminMode) return;
 
     const rv1El = document.getElementById("real_pos_v1");
     const rv2El = document.getElementById("real_pos_v2");
     if (rv1El && rv2El) {
-        realStandings.v1 = rv1El.value !== "" ? parseInt(rv1El.value, 10) : "";
-        realStandings.v2 = rv2El.value !== "" ? parseInt(rv2El.value, 10) : "";
+        realStandings.v1 = clampPos(rv1El.value);
+        realStandings.v2 = clampPos(rv2El.value);
     }
 
     matches.forEach(m => {
         const lEl = document.getElementById(`real_loc_${m.id}`);
         const vEl = document.getElementById(`real_vis_${m.id}`);
         if (lEl && vEl) {
-            m.loc = lEl.value !== "" ? parseInt(lEl.value, 10) : "";
-            m.vis = vEl.value !== "" ? parseInt(vEl.value, 10) : "";
+            m.loc = clampGoal(lEl.value);
+            m.vis = clampGoal(vEl.value);
         }
     });
 
@@ -1058,41 +1371,52 @@ async function saveToSupabase() {
         const v1El = document.getElementById(`standings_v1_${idx}`);
         const v2El = document.getElementById(`standings_v2_${idx}`);
         if (v1El && v2El) {
-            p.v1 = v1El.value !== "" ? parseInt(v1El.value, 10) : "";
-            p.v2 = v2El.value !== "" ? parseInt(v2El.value, 10) : "";
+            p.v1 = clampPos(v1El.value);
+            p.v2 = clampPos(v2El.value);
         }
         matches.forEach(m => {
             const lEl = document.getElementById(`p_${idx}_${m.id}_l`);
             const vEl = document.getElementById(`p_${idx}_${m.id}_v`);
             if (lEl && vEl) {
-                p.preds[m.id] = [
-                    lEl.value !== "" ? parseInt(lEl.value, 10) : "",
-                    vEl.value !== "" ? parseInt(vEl.value, 10) : ""
-                ];
+                p.preds[m.id] = [clampGoal(lEl.value), clampGoal(vEl.value)];
             }
         });
     });
 
+    normalizeState();
+    saveLocalBackup();
+
     const datosPorra = {
         realStandings: realStandings,
         participants: participants,
-        matches: matches
+        matches: matches,
+        adminPinHash: adminPinHash
     };
 
+    if (!supabaseClient) {
+        setSyncStatus('err', `Sin cliente Supabase · Local ${nowStr()}`);
+        if (!silent) alert("Guardado en local, pero no hay conexión con Supabase.");
+        return;
+    }
+
+    setSyncStatus('local', `Guardando...`);
     try {
         let { error } = await supabaseClient
             .from('estado_porra')
-            .upsert({ id: 1, json_data: datosPorra }, { onConflict: 'id' });
+            .upsert({ id: RECORD_ID, json_data: datosPorra }, { onConflict: 'id' });
 
         if (error) throw error;
 
-        document.getElementById("lastUpdate").innerText = "Sincronizado: " + new Date().toLocaleTimeString();
-        alert("¡Guardado y sincronizado en la nube con éxito!");
-        switchTab('clasificacion');
+        setSyncStatus('ok', `Sincronizado ${nowStr()}`);
+        if (!silent) {
+            alert("¡Guardado y sincronizado en la nube con éxito!");
+            switchTab('clasificacion');
+        }
         renderAllStandings();
     } catch (err) {
         console.error("Error al guardar:", err);
-        alert("⚠️ Error al sincronizar con Supabase: " + err.message);
+        setSyncStatus('err', `Error al guardar en nube · Local ${nowStr()}`);
+        if (!silent) alert("⚠️ Error al sincronizar con Supabase (guardado en local): " + err.message);
     }
 }
 
@@ -1142,7 +1466,7 @@ function renderAllStandings() {
     const sortRule = (a, b, scoreKey, exactKey) => {
         if (b[scoreKey] !== a[scoreKey]) return b[scoreKey] - a[scoreKey];
         if (b[exactKey] !== a[exactKey]) return b[exactKey] - a[exactKey];
-        return a.name.localeCompare(b.name);
+        return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
     };
 
     let sortedV1 = [...data].sort((a, b) => sortRule(a, b, 'totalV1', 'exactV1'));
