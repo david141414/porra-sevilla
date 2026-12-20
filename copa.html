@@ -218,6 +218,12 @@ tr:last-child td{border-bottom:none}
         <input type="file" id="jsonFileInput" accept="application/json,.json" style="display:none;" onchange="importJson(event)">
       </div>
       <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
+      <div class="card-head"><span class="title">Acceso Admin (PIN)</span><span class="sub">Hash SHA-256</span></div>
+      <div class="actions" style="margin-top:0;">
+        <button class="btn btn-outline btn-sm" onclick="changeAdminPin()">Cambiar PIN</button>
+        <button class="btn btn-outline btn-sm" onclick="exitAdmin()">Salir de Admin</button>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
       <div class="card-head"><span class="title">Gestión de Participantes (Admin)</span><span id="adminCount" class="sub"></span></div>
       <div style="display:flex;gap:8px;margin-bottom:12px;">
         <input type="text" id="newMember" maxlength="30" placeholder="Nombre nuevo participante..." style="flex:1;text-transform:uppercase;">
@@ -250,18 +256,30 @@ tr:last-child td{border-bottom:none}
     </div>
   </div>
 </div>
+<div id="pinModal" class="modal">
+  <div class="modal-box">
+    <h3 id="pinModalTitle" style="margin-bottom:10px;">PIN de Administrador</h3>
+    <p id="pinModalDesc" class="sub" style="margin-bottom:14px;">Introduce el PIN para activar el modo admin.</p>
+    <div class="fg"><input type="password" id="pinInput" inputmode="numeric" maxlength="8" placeholder="••••" style="text-align:center;font-size:1.2rem;letter-spacing:6px;" onkeydown="if(event.key==='Enter')submitPinModal()"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="toggleModal('pinModal',false)">Cancelar</button>
+      <button id="pinSubmitBtn" class="btn btn-primary" onclick="submitPinModal()">Entrar</button>
+    </div>
+  </div>
+</div>
 <script>
 const SUPABASE_URL='https://ihclmujluncxhamwitke.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_ZXIHIzVBFmjgdwxS-6zOaA_djTCpQh6';
-const RECORD_ID=2,BACKUP_KEY='porra_copa_backup',NAME_KEY='porra_express_my_name',MAX_GOALS=9,MAX_TEXT=30;
+const RECORD_ID=2,BACKUP_KEY='porra_copa_backup',NAME_KEY='porra_express_my_name',ADMIN_SESSION_KEY='porra_admin_ok',PIN_SALT='porra_express_v1',MAX_GOALS=9,MAX_TEXT=30;
 const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)||null;
 const emptyMatch=()=>({id:'copa-actual',round:'',home:'LOCAL',away:'VISITANTE',kickoffAt:'',locked:false,manualOverride:false,realHome:'',realAway:'',predictions:{}});
-let data={members:["ANTONIO","JUANMA","MIGUEL","DAVID","QUINO","JULIAN","PABLO","RAFAEL","JOAQUIN","CONCHA","JOSE LUIS","MARIOLA"],activeMatchId:'copa-actual',matches:[emptyMatch()]};
-let isAdmin=new URLSearchParams(location.search).get('admin')==='1';
+let data={members:["ANTONIO","JUANMA","MIGUEL","DAVID","QUINO","JULIAN","PABLO","RAFAEL","JOAQUIN","CONCHA","JOSE LUIS","MARIOLA"],activeMatchId:'copa-actual',matches:[emptyMatch()],adminPinHash:''};
+const wantsAdminParam=new URLSearchParams(location.search).get('admin')==='1';
+let isAdmin=false;
 const cleanSpaces=s=>String(s??'').replace(/\s+/g,' ').trim();
 const capText=(val,upper=false)=>{const s=cleanSpaces(val).slice(0,MAX_TEXT);return upper?s.toUpperCase():s};
 let myName=capText(localStorage.getItem(NAME_KEY)||'',true);
-let taps=0,tapTimer=null,lastPreviewMode='mixed',activeTab='match';
+let taps=0,tapTimer=null,lastPreviewMode='mixed',activeTab='match',pinFailCount=0,pinLockUntil=0,pinMode='verify';
 const nowStr=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const activeMatch=()=>data.matches.find(m=>m.id===data.activeMatchId)||data.matches[0];
 const hasAutoLock=m=>Boolean(m?.kickoffAt&&!m.manualOverride&&!isNaN(Date.parse(m.kickoffAt)));
@@ -280,7 +298,87 @@ function switchTab(tab){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+tab));
 }
-const tapAdmin=()=>{taps++;clearTimeout(tapTimer);tapTimer=setTimeout(()=>taps=0,1400);if(taps>=5){taps=0;isAdmin=!isAdmin;if(!isAdmin&&activeTab==='admin')activeTab='match';render()}};
+
+async function hashPin(pin){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${PIN_SALT}:${pin}`));
+  return[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function openPinModal(mode){
+  pinMode=mode;
+  const title=document.getElementById('pinModalTitle');
+  const desc=document.getElementById('pinModalDesc');
+  const btn=document.getElementById('pinSubmitBtn');
+  if(mode==='setup'){
+    title.textContent='Configurar PIN inicial';
+    desc.textContent='Crea un PIN numérico de 4 a 8 dígitos. Solo se guardará su hash.';
+    btn.textContent='Guardar PIN';
+  }else if(mode==='change'){
+    title.textContent='Nuevo PIN de Administrador';
+    desc.textContent='Introduce el nuevo PIN numérico (4 a 8 dígitos).';
+    btn.textContent='Actualizar';
+  }else{
+    title.textContent='PIN de Administrador';
+    desc.textContent='Introduce el PIN para activar el modo admin.';
+    btn.textContent='Entrar';
+  }
+  const inp=document.getElementById('pinInput');
+  inp.value='';
+  toggleModal('pinModal',true);
+  setTimeout(()=>inp.focus(),50);
+}
+
+async function submitPinModal(){
+  const pin=String(document.getElementById('pinInput').value||'').trim();
+  if(pinMode==='setup'||pinMode==='change'){
+    if(!/^\d{4,8}$/.test(pin))return alert('Usa entre 4 y 8 números.');
+    data.adminPinHash=await hashPin(pin);
+    sessionStorage.setItem(ADMIN_SESSION_KEY,'1');
+    isAdmin=true;
+    toggleModal('pinModal',false);
+    await save(true);
+    alert(pinMode==='setup'?'PIN configurado.':'PIN actualizado.');
+    return;
+  }
+  if(Date.now()<pinLockUntil){
+    const seg=Math.ceil((pinLockUntil-Date.now())/1000);
+    return alert(`Demasiados intentos. Espera ${seg} s.`);
+  }
+  if(!data.adminPinHash){
+    toggleModal('pinModal',false);
+    openPinModal('setup');
+    return;
+  }
+  if((await hashPin(pin))===data.adminPinHash){
+    pinFailCount=0;
+    sessionStorage.setItem(ADMIN_SESSION_KEY,'1');
+    isAdmin=true;
+    toggleModal('pinModal',false);
+    render();
+  }else{
+    pinFailCount++;
+    if(pinFailCount>=5){pinLockUntil=Date.now()+30000;pinFailCount=0}
+    alert('PIN incorrecto.');
+  }
+}
+
+function tapAdmin(){
+  taps++;clearTimeout(tapTimer);tapTimer=setTimeout(()=>taps=0,1400);
+  if(taps<5)return;
+  taps=0;
+  if(isAdmin){exitAdmin();return}
+  if(sessionStorage.getItem(ADMIN_SESSION_KEY)==='1'&&data.adminPinHash){isAdmin=true;render();return}
+  openPinModal(data.adminPinHash?'verify':'setup');
+}
+
+function changeAdminPin(){if(isAdmin)openPinModal('change')}
+function exitAdmin(){
+  isAdmin=false;
+  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  if(activeTab==='admin')activeTab='match';
+  render();
+}
+
 function clampGoal(val){
   const s=String(val??'').trim();
   if(s==='')return '';
@@ -293,6 +391,7 @@ function normalize(){
   if(!Array.isArray(data.members))data.members=[];
   data.members=data.members.map(n=>capText(n,true)).filter(Boolean);
   if(!Array.isArray(data.matches)||!data.matches.length)data.matches=[emptyMatch()];
+  data.adminPinHash=typeof data.adminPinHash==='string'?data.adminPinHash.trim():'';
   data.matches.forEach(m=>{
     m.round=capText(m.round);m.home=capText(m.home,true)||'LOCAL';m.away=capText(m.away,true)||'VISITANTE';
     m.realHome=clampGoal(m.realHome);m.realAway=clampGoal(m.realAway);
@@ -332,23 +431,32 @@ function generalRows(){
   return[...map.values()].sort((a,b)=>(b.pts-a.pts)||(b.pj-a.pj)||a.member.localeCompare(b.member,'es',{sensitivity:'base'}));
 }
 
+function syncAdminSessionAfterLoad(){
+  if(sessionStorage.getItem(ADMIN_SESSION_KEY)==='1'&&data.adminPinHash){
+    isAdmin=true;
+  }else if(wantsAdminParam&&!isAdmin){
+    openPinModal(data.adminPinHash?'verify':'setup');
+  }
+}
+
 async function load(){
   const bk=localStorage.getItem(BACKUP_KEY);
   if(bk){try{const p=JSON.parse(bk);if(p?.matches?.length){data=p;normalize()}}catch{}}
   render();
-  if(!sb)return setStatus('local',`Local ${nowStr()}`);
+  if(!sb){syncAdminSessionAfterLoad();render();return setStatus('local',`Local ${nowStr()}`)}
   setStatus('local','Sincronizando...');
   try{
     const{data:row,error}=await sb.from('estado_porra').select('json_data').eq('id',RECORD_ID).maybeSingle();
-    if(error)return setStatus('err',`Error Supabase (modo local) ${nowStr()}`);
+    if(error){syncAdminSessionAfterLoad();render();return setStatus('err',`Error Supabase (modo local) ${nowStr()}`)}
     if(row?.json_data?.matches?.length){
       data=row.json_data;normalize();
+      syncAdminSessionAfterLoad();
       const m=activeMatch();
       if(isLocked(m)&&!m.locked){m.locked=true;await save(true);return}
       localStorage.setItem(BACKUP_KEY,JSON.stringify(data));
       render();setStatus('ok',`Sincronizado ${nowStr()}`);
-    }else await save(true);
-  }catch{setStatus('err',`Sin conexión con Supabase · Local ${nowStr()}`)}
+    }else{syncAdminSessionAfterLoad();await save(true)}
+  }catch{syncAdminSessionAfterLoad();render();setStatus('err',`Sin conexión con Supabase · Local ${nowStr()}`)}
 }
 
 async function save(shouldRender=false){
@@ -541,7 +649,9 @@ async function importJson(ev){
     const parsed=JSON.parse(await file.text());
     if(!Array.isArray(parsed?.matches)||!parsed.matches.length)return alert('JSON sin partidos válidos.');
     if(!confirm('¿Sustituir los datos actuales por el respaldo JSON?'))return;
+    const prevHash=data.adminPinHash;
     data=parsed;normalize();
+    if(!data.adminPinHash&&prevHash)data.adminPinHash=prevHash;
     await save(true);
     alert('Respaldo importado.');
   }catch{alert('Archivo JSON no válido.')}
