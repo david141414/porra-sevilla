@@ -82,7 +82,7 @@ tr:last-child td{border-bottom:none}
 .pred-pill{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:34px;padding:0 8px;border-radius:8px;background:#F3F4F6;font-weight:800;font-size:.92rem}
 .mine{display:inline-block;margin-left:5px;padding:2px 6px;border-radius:999px;font-size:.63rem;font-weight:800;background:#FEF2F2;color:var(--red);text-transform:uppercase;vertical-align:middle}
 .badge{display:inline-block;min-width:32px;text-align:center;padding:4px 7px;border-radius:8px;font-weight:800;font-size:.86rem;background:#F3F4F6;color:#374151;white-space:nowrap}
-.p5{background:#DCFCE7;color:#15803D;border:1px solid #86EFAC}.p3{background:#FEF3C7;color:#B45309}.p1{background:#E0F2FE;color:#0369A1}
+.p6{background:#DCFCE7;color:#15803D;border:1px solid #86EFAC}.p4{background:#FEF3C7;color:#B45309}.p2{background:#E0F2FE;color:#0369A1}
 .pos{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;font-size:.78rem;font-weight:800;background:#F3F4F6}
 .r1{background:#FEF3C7;color:#92400E;border:1px solid #F59E0B}.r2{background:#E5E7EB}.r3{background:#FFEDD5;color:#9A3412}
 .member-chip{background:#F3F4F6;padding:6px 10px 6px 12px;border-radius:20px;font-size:.8rem;font-weight:700;display:inline-flex;align-items:center;gap:8px}
@@ -163,7 +163,7 @@ tr:last-child td{border-bottom:none}
         <thead><tr><th>Participante</th><th style="text-align:center;">Pronóstico</th><th style="text-align:center;">Puntos</th></tr></thead>
         <tbody id="predsBody"></tbody>
       </table>
-      <div class="rules"><strong>Puntuación (90 min):</strong> <strong>5 pts</strong> exacto · <strong>3 pts</strong> signo + dif. goles · <strong>1 pt</strong> solo signo.</div>
+      <div id="rulesBox" class="rules"></div>
     </div>
   </section>
 
@@ -209,6 +209,11 @@ tr:last-child td{border-bottom:none}
           </div>
         </div>
         <canvas id="shotPreviewCanvas" class="preview-canvas"></canvas>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
+      <div class="card-head"><span class="title">Equipo Titular de la Porra (Admin)</span><span class="sub">Regla 6 / 4 / 2</span></div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input type="text" id="anchorTeamInput" maxlength="30" placeholder="Ej: SEVILLA FC (vacío = respaldo simétrico)" style="flex:1;text-transform:uppercase;" onchange="setAnchorTeam(this.value)">
       </div>
       <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
       <div class="card-head"><span class="title">Respaldo JSON (Admin)</span><span class="sub">Copia completa</span></div>
@@ -273,7 +278,7 @@ const SUPABASE_ANON_KEY='sb_publishable_ZXIHIzVBFmjgdwxS-6zOaA_djTCpQh6';
 const RECORD_ID=2,BACKUP_KEY='porra_copa_backup',NAME_KEY='porra_express_my_name',ADMIN_SESSION_KEY='porra_admin_ok',PIN_SALT='porra_express_v1',MAX_GOALS=9,MAX_TEXT=30;
 const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)||null;
 const emptyMatch=()=>({id:'copa-actual',round:'',home:'LOCAL',away:'VISITANTE',kickoffAt:'',locked:false,manualOverride:false,realHome:'',realAway:'',predictions:{}});
-let data={members:["ANTONIO","JUANMA","MIGUEL","DAVID","QUINO","JULIAN","PABLO","RAFAEL","JOAQUIN","CONCHA","JOSE LUIS","MARIOLA"],activeMatchId:'copa-actual',matches:[emptyMatch()],adminPinHash:''};
+let data={members:["ANTONIO","JUANMA","MIGUEL","DAVID","QUINO","JULIAN","PABLO","RAFAEL","JOAQUIN","CONCHA","JOSE LUIS","MARIOLA"],activeMatchId:'copa-actual',matches:[emptyMatch()],adminPinHash:'',anchorTeam:''};
 const wantsAdminParam=new URLSearchParams(location.search).get('admin')==='1';
 let isAdmin=false;
 const cleanSpaces=s=>String(s??'').replace(/\s+/g,' ').trim();
@@ -392,6 +397,7 @@ function normalize(){
   data.members=data.members.map(n=>capText(n,true)).filter(Boolean);
   if(!Array.isArray(data.matches)||!data.matches.length)data.matches=[emptyMatch()];
   data.adminPinHash=typeof data.adminPinHash==='string'?data.adminPinHash.trim():'';
+  data.anchorTeam=capText(data.anchorTeam,true);
   data.matches.forEach(m=>{
     m.round=capText(m.round);m.home=capText(m.home,true)||'LOCAL';m.away=capText(m.away,true)||'VISITANTE';
     m.realHome=clampGoal(m.realHome);m.realAway=clampGoal(m.realAway);
@@ -405,20 +411,41 @@ function normalize(){
   });
 }
 
-function ptsCalc(pH,pA,rH,rA){
+function getAnchorSide(m){
+  const anchor=capText(data.anchorTeam,true);
+  if(!anchor||!m)return null;
+  const h=capText(m.home,true);
+  const a=capText(m.away,true);
+  if(h===anchor||h.includes(anchor))return 'home';
+  if(a===anchor||a.includes(anchor))return 'away';
+  return null;
+}
+
+function ptsCalc(pH,pA,rH,rA,m=null){
   if([pH,pA,rH,rA].some(v=>v===''))return null;
   const[a,b,c,d]=[pH,pA,rH,rA].map(n=>parseInt(n,10));
   if([a,b,c,d].some(isNaN))return null;
-  if(a===c&&b===d)return 5;
+  if(a===c&&b===d)return 6;
+  const side=getAnchorSide(m);
+  if(side){
+    const signOk=Math.sign(a-b)===Math.sign(c-d);
+    const anchorGoalsOk=side==='home'?(a===c):(b===d);
+    if(signOk&&anchorGoalsOk)return 4;
+    if(signOk||anchorGoalsOk)return 2;
+    return 0;
+  }
   const pd=a-b,rd=c-d;
-  if(Math.sign(pd)===Math.sign(rd)&&pd===rd)return 3;
-  return Math.sign(pd)===Math.sign(rd)?1:0;
+  const signOk=Math.sign(pd)===Math.sign(rd);
+  const diffOk=signOk&&pd===rd;
+  if(signOk&&diffOk)return 4;
+  if(signOk||diffOk)return 2;
+  return 0;
 }
 
 function matchRows(m){
   return data.members.map(member=>{
     const pred=m.predictions?.[member]||{h:'',a:''};
-    return{member,pred,pts:ptsCalc(pred.h,pred.a,m.realHome,m.realAway)};
+    return{member,pred,pts:ptsCalc(pred.h,pred.a,m.realHome,m.realAway,m)};
   }).sort((a,b)=>((b.pts??-1)-(a.pts??-1))||a.member.localeCompare(b.member,'es',{sensitivity:'base'}));
 }
 
@@ -426,7 +453,7 @@ function generalRows(){
   const map=new Map(data.members.map(m=>[m,{member:m,pj:0,pts:0}]));
   data.matches.forEach(m=>Object.entries(m.predictions||{}).forEach(([member,pred])=>{
     if(!map.has(member))map.set(member,{member,pj:0,pts:0});
-    if(pred?.h!==''&&pred?.a!==''){const e=map.get(member);e.pj++;const p=ptsCalc(pred.h,pred.a,m.realHome,m.realAway);if(p!==null)e.pts+=p}
+    if(pred?.h!==''&&pred?.a!==''){const e=map.get(member);e.pj++;const p=ptsCalc(pred.h,pred.a,m.realHome,m.realAway,m);if(p!==null)e.pts+=p}
   }));
   return[...map.values()].sort((a,b)=>(b.pts-a.pts)||(b.pj-a.pj)||a.member.localeCompare(b.member,'es',{sensitivity:'base'}));
 }
@@ -487,6 +514,7 @@ function render(){
   const fmt=dt&&!isNaN(dt)?dt.toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   document.getElementById('kickoffInfo').textContent=fmt?(Date.now()>=dt?`Inicio (hora local): ${fmt}`:`Cierre (hora local): ${fmt}`):'Sin hora configurada';
   const setVal=(id,v)=>{const el=document.getElementById(id);if(el&&document.activeElement!==el)el.value=v??''};
+  setVal('anchorTeamInput',data.anchorTeam);
   setVal('editRound',m.round);setVal('editKickoff',m.kickoffAt);setVal('editHome',m.home);setVal('editAway',m.away);
   const pill=document.getElementById('statePill');
   pill.className=`pill ${locked?'locked':'open'}`;pill.textContent=locked?'Porra cerrada':'Porra abierta';
@@ -498,12 +526,20 @@ function render(){
   if(document.activeElement!==qjName)qjName.value=myName;
   document.getElementById('qjStatus').textContent=locked?'Cerrada para altas':(myName?`Tu pronóstico: ${myName}`:'Entra directo en este partido');
 
+  const anchorSide=getAnchorSide(m);
+  const rulesBox=document.getElementById('rulesBox');
+  if(anchorSide){
+    rulesBox.innerHTML=`<strong>Puntuación (${data.anchorTeam}):</strong> <strong>6 pts</strong> exacto · <strong>4 pts</strong> goles ${data.anchorTeam} + signo · <strong>2 pts</strong> solo goles ${data.anchorTeam} o solo signo.`;
+  }else{
+    rulesBox.innerHTML=`<strong>Puntuación (respaldo simétrico):</strong> <strong>6 pts</strong> exacto · <strong>4 pts</strong> signo + dif. goles · <strong>2 pts</strong> solo signo o solo dif. goles.`;
+  }
+
   const rows=matchRows(m);
   const activePreds=rows.filter(r=>r.pred.h!==''&&r.pred.a!=='').length;
   document.getElementById('predsCount').textContent=`${activePreds}/${rows.length} con pronóstico`;
   document.getElementById('emptyPredsNote').style.display=activePreds===0?'block':'none';
   document.getElementById('predsBody').innerHTML=rows.map(({member,pred,pts})=>{
-    const cls=pts===5?'p5':pts===3?'p3':pts===1?'p1':'';
+    const cls=pts===6?'p6':pts===4?'p4':pts===2?'p2':'';
     const mine=myName&&member===myName?'<span class="mine">Tú</span>':'';
     const cell=canEdit(member,m)
       ?`<div class="pred-box"><input type="number" min="0" max="9" value="${pred.h??''}" placeholder="-" onchange="setPred('${member}','h',this.value)"><span>-</span><input type="number" min="0" max="9" value="${pred.a??''}" placeholder="-" onchange="setPred('${member}','a',this.value)"></div>`
@@ -650,13 +686,16 @@ async function importJson(ev){
     if(!Array.isArray(parsed?.matches)||!parsed.matches.length)return alert('JSON sin partidos válidos.');
     if(!confirm('¿Sustituir los datos actuales por el respaldo JSON?'))return;
     const prevHash=data.adminPinHash;
+    const prevAnchor=data.anchorTeam;
     data=parsed;normalize();
     if(!data.adminPinHash&&prevHash)data.adminPinHash=prevHash;
+    if(!data.anchorTeam&&prevAnchor)data.anchorTeam=prevAnchor;
     await save(true);
     alert('Respaldo importado.');
   }catch{alert('Archivo JSON no válido.')}
 }
 
+function setAnchorTeam(val){if(!isAdmin)return;data.anchorTeam=capText(val,true);save(true)}
 function joinAndPredict(){
   const m=activeMatch();if(!m||isLocked(m))return alert('Porra cerrada para este partido.');
   const name=capText(document.getElementById('qjName').value,true);
