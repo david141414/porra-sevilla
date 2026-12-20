@@ -201,8 +201,8 @@
         th.name-col { z-index: 3; }
         .real-sticky-col { text-align: left; font-weight: bold; background-color: #ffe6e6 !important; color: var(--primary); position: sticky; left: 0; z-index: 2; }
         input[type="number"] { width: 35px; text-align: center; padding: 3px; border: 1px solid #ccc; border-radius: 3px; }
-        button.main-btn { background-color: var(--primary); color: white; border: none; padding: 8px 14px; font-size: 13px; border-radius: 4px; cursor: pointer; font-weight: bold; }
-        button.main-btn:hover { background-color: var(--primary-dark); }
+        button.main-btn, label.main-btn { background-color: var(--primary); color: white; border: none; padding: 8px 14px; font-size: 13px; border-radius: 4px; cursor: pointer; font-weight: bold; display: inline-flex; align-items: center; gap: 5px; }
+        button.main-btn:hover, label.main-btn:hover { background-color: var(--primary-dark); }
         .total-col { font-weight: bold; color: var(--primary); background-color: #fdf3f3; }
         .winner-badge { background: #ffc107; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 5px; }
         .pred-cell { padding: 4px 6px; font-family: monospace; font-size: 11px; }
@@ -356,6 +356,37 @@
                 <button class="main-btn" onclick="addNewParticipant()">➕ Añadir Participante</button>
             </div>
             <div id="adminParticipantsChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:15px;"></div>
+
+            <div class="section-title">Respaldo JSON (Admin)</div>
+            <div class="add-participant-box">
+                <button class="main-btn" onclick="exportJsonBackup()">⬇️ Exportar JSON</button>
+                <label class="main-btn" style="background:#333;">
+                    ⬆️ Importar JSON
+                    <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" onchange="importJsonBackup(event)">
+                </label>
+            </div>
+
+            <div class="section-title">Capturas para WhatsApp (Admin)</div>
+            <div class="add-participant-box">
+                <select id="waMatchSelect"></select>
+                <button class="main-btn" onclick="renderWaCard('top12')">🏆 Top 12 en imagen</button>
+                <button class="main-btn" onclick="renderWaCard('match')">⚽ Top 12 Vista Partido</button>
+                <button class="main-btn" onclick="renderWaCard('general')">📊 Top 12 Vista General</button>
+                <button class="main-btn" onclick="renderWaCard('mixed')">🔀 Vista Mixto</button>
+                <button class="main-btn" style="background:#1b5e20;" onclick="copyWaSummary()">📋 Copiar resumen</button>
+            </div>
+            <div id="waCardPreviewWrap" style="display:none; margin-bottom:20px; background:#f8f9fa; padding:12px; border-radius:6px; border:1px solid #ddd;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+                    <strong id="waCardTitle" style="color:var(--primary); font-size:13px;">Vista previa</strong>
+                    <div style="display:flex; gap:8px;">
+                        <button class="main-btn" onclick="downloadWaCanvas()">💾 Descargar PNG</button>
+                        <button class="main-btn" style="background:#555;" onclick="document.getElementById('waCardPreviewWrap').style.display='none'">Cerrar</button>
+                    </div>
+                </div>
+                <div style="overflow-x:auto;">
+                    <canvas id="waCanvas" width="1080" height="1350" style="max-width:100%; height:auto; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,0.15);"></canvas>
+                </div>
+            </div>
         </div>
 
         <div class="rules-card">
@@ -406,6 +437,7 @@ function applyAdminUI() {
         ? 'Panel de Administración <span class="admin-badge-pill">ADMIN</span>'
         : 'Panel de Consulta Pública <span class="admin-badge-pill">ADMIN</span>';
 
+    populateWaMatchSelect();
     renderAdminExtraMatchesList();
     renderAdminParticipantsList();
     renderRealStandingsHeader();
@@ -519,6 +551,7 @@ function addExtraMatch() {
     document.getElementById("extraMatchLocal").value = "";
     document.getElementById("extraMatchVis").value = "";
 
+    populateWaMatchSelect();
     renderAdminExtraMatchesList();
     renderPreds();
     renderAllStandings();
@@ -534,6 +567,7 @@ function deleteExtraMatch(matchId) {
         if (p.preds && p.preds[matchId]) delete p.preds[matchId];
     });
 
+    populateWaMatchSelect();
     renderAdminExtraMatchesList();
     renderPreds();
     renderAllStandings();
@@ -569,6 +603,209 @@ function deleteParticipant(name) {
     renderPreds();
     renderAllStandings();
     alert(`Participante ${name} eliminado de la vista. Pulsa "Guardar y Sincronizar en la Nube" para aplicarlo en Supabase.`);
+}
+
+function exportJsonBackup() {
+    if (!isAdminMode) return;
+    const payload = {
+        leagueId: 1,
+        exportedAt: new Date().toISOString(),
+        realStandings,
+        participants,
+        matches
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `porra-liga-id1-${stamp}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function importJsonBackup(event) {
+    if (!isAdminMode) return;
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const parsed = JSON.parse(reader.result);
+            const data = parsed.json_data || parsed;
+            if (!Array.isArray(data.participants) || !Array.isArray(data.matches)) {
+                alert("El JSON no tiene la estructura esperada (participants / matches).");
+                return;
+            }
+            if (!confirm("Esto reemplazará los datos actuales en memoria (no toca id=2 de Copa). ¿Continuar?")) return;
+
+            participants = data.participants;
+            realStandings = data.realStandings || { v1: "", v2: "" };
+            matches = data.matches;
+
+            applyAdminUI();
+            alert('Respaldo cargado. Revisa y pulsa "Guardar y Sincronizar en la Nube" para subirlo a id=1.');
+        } catch (err) {
+            alert("Error al leer el JSON: " + err.message);
+        } finally {
+            event.target.value = "";
+        }
+    };
+    reader.readAsText(file);
+}
+
+function populateWaMatchSelect() {
+    const sel = document.getElementById("waMatchSelect");
+    if (!sel) return;
+    const prev = sel.value;
+    let leagueNum = 0;
+    sel.innerHTML = matches.map((m) => {
+        const tag = m.isExtra ? (m.label || "EXT") : `J${++leagueNum}`;
+        const score = (m.loc !== "" && m.vis !== "") ? ` (${m.loc}-${m.vis})` : "";
+        return `<option value="${m.id}">${tag}: ${m.localAbbr}-${m.visAbbr}${score}</option>`;
+    }).join("");
+    if (prev && matches.some(m => m.id === prev)) sel.value = prev;
+}
+
+function getMatchTag(matchId) {
+    let leagueNum = 0;
+    for (const m of matches) {
+        const tag = m.isExtra ? (m.label || "EXT") : `J${++leagueNum}`;
+        if (m.id === matchId) return { match: m, tag };
+    }
+    return { match: matches[0], tag: "J1" };
+}
+
+function renderWaCard(mode) {
+    if (!isAdminMode) return;
+    const matchId = document.getElementById("waMatchSelect")?.value || matches[0]?.id;
+    const { match, tag } = getMatchTag(matchId);
+
+    const evalData = getEvaluatedData();
+    const sortRule = (a, b) =>
+        (b.totalGeneral - a.totalGeneral) ||
+        (b.totalExact - a.totalExact) ||
+        a.name.localeCompare(b.name);
+    const ranked = [...evalData].sort(sortRule).slice(0, 12);
+
+    // Rótulo limpio: 'general' nunca incluye el último partido seleccionado
+    let subtitle = "Clasificación General · Top 12";
+    let titleText = "Top 12 Vista General";
+    if (mode === "top12") {
+        subtitle = "Clasificación General · Top 12";
+        titleText = "Top 12 en imagen";
+    } else if (mode === "match") {
+        const res = (match && match.loc !== "" && match.vis !== "") ? `${match.loc}-${match.vis}` : "Pendiente";
+        subtitle = `${tag} ${match.localAbbr}-${match.visAbbr} (${res}) · Top 12`;
+        titleText = `Top 12 Vista Partido (${tag})`;
+    } else if (mode === "mixed") {
+        const res = (match && match.loc !== "" && match.vis !== "") ? `${match.loc}-${match.vis}` : "Pendiente";
+        subtitle = `General + ${tag} ${match.localAbbr}-${match.visAbbr} (${res})`;
+        titleText = `Vista Mixto (${tag})`;
+    }
+
+    const canvas = document.getElementById("waCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+
+    ctx.fillStyle = "#f4f6f9";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "#8B0000";
+    ctx.fillRect(0, 0, W, 175);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 46px sans-serif";
+    ctx.fillText("PORRA (26-27) · DGN", 48, 78);
+    ctx.font = "28px sans-serif";
+    ctx.fillStyle = "#ffe6e6";
+    ctx.fillText(subtitle, 48, 130);
+
+    let y = 235;
+    ranked.forEach((p, i) => {
+        const orig = participants.find(x => x.name === p.name);
+        const pr = orig?.preds?.[match?.id] || ["-", "-"];
+        const hasPlayed = match && match.loc !== "" && match.vis !== "" && pr[0] !== "" && pr[1] !== "";
+        const mPts = hasPlayed
+            ? calculateMatchPoints(pr[0], pr[1], match.loc, match.vis, match.sevIsLocal)
+            : 0;
+
+        ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#fdf3f3";
+        ctx.fillRect(48, y - 46, W - 96, 74);
+
+        ctx.fillStyle = i < 3 ? "#8B0000" : "#444";
+        ctx.font = "bold 30px sans-serif";
+        ctx.fillText(`${i + 1}º`, 68, y);
+
+        ctx.fillStyle = "#111";
+        ctx.fillText(p.name, 145, y);
+
+        ctx.textAlign = "right";
+        if (mode === "match") {
+            ctx.fillStyle = "#333";
+            ctx.font = "26px monospace";
+            ctx.fillText(`${pr[0] ?? "-"}-${pr[1] ?? "-"}  (${mPts}p)`, W - 68, y);
+        } else if (mode === "mixed") {
+            ctx.fillStyle = "#333";
+            ctx.font = "25px monospace";
+            ctx.fillText(`${pr[0] ?? "-"}-${pr[1] ?? "-"} (+${mPts}p) · ${p.totalGeneral} pts`, W - 68, y);
+        } else {
+            ctx.fillStyle = "#8B0000";
+            ctx.font = "bold 30px sans-serif";
+            ctx.fillText(`${p.totalGeneral} pts`, W - 68, y);
+        }
+        ctx.textAlign = "left";
+        y += 84;
+    });
+
+    ctx.fillStyle = "#666";
+    ctx.font = "24px sans-serif";
+    ctx.fillText("porra.fernandez.click · Desempate: plenos (6p)", 48, H - 44);
+
+    document.getElementById("waCardTitle").innerText = titleText;
+    document.getElementById("waCardPreviewWrap").style.display = "block";
+}
+
+function downloadWaCanvas() {
+    const canvas = document.getElementById("waCanvas");
+    const link = document.createElement("a");
+    link.download = `porra-whatsapp-${Date.now()}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+}
+
+function copyWaSummary() {
+    if (!isAdminMode) return;
+    const matchId = document.getElementById("waMatchSelect")?.value || matches[0]?.id;
+    const { match, tag } = getMatchTag(matchId);
+    const evalData = getEvaluatedData().sort((a, b) =>
+        (b.totalGeneral - a.totalGeneral) ||
+        (b.totalExact - a.totalExact) ||
+        a.name.localeCompare(b.name)
+    );
+
+    const resTxt = (match && match.loc !== "" && match.vis !== "")
+        ? `${match.localAbbr} ${match.loc}-${match.vis} ${match.visAbbr}`
+        : `${match.localAbbr}-${match.visAbbr}`;
+
+    const topLines = evalData.slice(0, 5).map((p, idx) => {
+        const medal = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"][idx];
+        return `${medal} *${p.name}* — ${p.totalGeneral} pts (${p.totalExact} plenos)`;
+    });
+
+    const msg = [
+        `⚽ *PORRA DGN (26-27) · Cierre ${tag}*`,
+        `Resultado: *${resTxt}*`,
+        ``,
+        `*Top 5 General:*`,
+        ...topLines,
+        ``,
+        `Consulta tabla y pronósticos: https://porra.fernandez.click`
+    ].join("\n");
+
+    navigator.clipboard?.writeText(msg)
+        .then(() => alert("Resumen copiado para WhatsApp."))
+        .catch(() => prompt("Copia el resumen:", msg));
 }
 
 function renderRealStandingsHeader() {
