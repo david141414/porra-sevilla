@@ -47,6 +47,10 @@
         .add-participant-box { background: #f1f3f5; padding: 12px 15px; border-radius: 6px; margin-bottom: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
         .add-participant-box input[type="text"], .add-participant-box select { padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; background: #fff; }
         .add-participant-box input[type="text"] { text-transform: uppercase; }
+        .wa-controls-row { display: flex; gap: 8px; width: 100%; align-items: center; flex-wrap: nowrap; }
+        .wa-controls-row select { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .wa-controls-row.wa-row-2 select { flex: 0 0 auto; width: 82px; padding: 6px 6px; font-size: 12px; }
+        .wa-controls-row.wa-row-2 button.main-btn { flex: 1 1 0; min-width: 0; justify-content: center; padding: 8px 6px; font-size: 12px; white-space: nowrap; }
         .participant-chip { display: inline-flex; align-items: center; gap: 6px; background: #f1f3f5; border: 1px solid #ddd; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: bold; }
         .participant-chip button { background: transparent; border: none; color: var(--primary); font-weight: bold; cursor: pointer; padding: 0 2px; font-size: 13px; line-height: 1; }
         .table-responsive { width: 100%; overflow-x: auto; margin-bottom: 20px; }
@@ -173,25 +177,28 @@
         </div>
 
         <div class="section-title">Capturas para WhatsApp (Admin)</div>
-        <div class="add-participant-box">
-            <select id="waMatchSelect"></select>
-            <select id="waViewSelect" title="Tipo de captura">
-                <option value="match" selected>⚽ 1. Partido</option>
-                <option value="v1">1️⃣ 2. 1ª Vuelta</option>
-                <option value="v2">2️⃣ 3. 2ª Vuelta</option>
-                <option value="mixed_all">🔀 4. Mixta (1ª+2ª+Total)</option>
-                <option value="jornada">📊 5. Jornada (Partido + Vuelta)</option>
-            </select>
-            <select id="waTopLimitSelect" title="Tamaño del ranking"><option value="3">Top 3</option><option value="5">Top 5</option><option value="12" selected>Top 12</option></select>
-            <button class="main-btn" onclick="renderWaCard(document.getElementById('waViewSelect').value)">🖼️ Generar captura</button>
-            <button class="main-btn" style="background:#1b5e20;" onclick="copyWaSummary()">📋 Copiar resumen</button>
+        <div class="add-participant-box" style="flex-direction:column; align-items:stretch; gap:8px;">
+            <div class="wa-controls-row">
+                <select id="waMatchSelect"></select>
+                <select id="waViewSelect" title="Tipo de captura">
+                    <option value="match" selected>⚽ 1. Partido</option>
+                    <option value="v1">1️⃣ 2. 1ª Vuelta</option>
+                    <option value="v2">2️⃣ 3. 2ª Vuelta</option>
+                    <option value="mixed_all">🔀 4. Mixta (1ª+2ª+Total)</option>
+                    <option value="jornada">📊 5. Jornada (Partido + Vuelta)</option>
+                </select>
+            </div>
+            <div class="wa-controls-row wa-row-2">
+                <select id="waTopLimitSelect" title="Tamaño del ranking"><option value="3">Top 3</option><option value="5">Top 5</option><option value="12" selected>Top 12</option></select>
+                <button class="main-btn" onclick="renderWaCard(document.getElementById('waViewSelect').value)">🖼️ Generar captura</button>
+                <button class="main-btn" style="background:#1b5e20;" onclick="copyWaSummary()">📋 Copiar resumen</button>
+            </div>
         </div>
         <div id="waCardPreviewWrap" style="display:none; margin-bottom:20px; background:#f8f9fa; padding:12px; border-radius:6px; border:1px solid #ddd;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
                 <strong id="waCardTitle" style="color:var(--primary); font-size:13px;">Vista previa</strong>
                 <div style="display:flex; gap:8px;">
-                    <button class="main-btn" onclick="downloadWaCanvas()">📤 Compartir / Descargar PNG</button>
-                    <button class="main-btn" style="background:#1b5e20;" onclick="downloadWaCaptureJson()">⬇️ JSON captura</button>
+                    <button class="main-btn" style="background:#1b5e20;" onclick="downloadWaCanvas()">📤 Compartir / Descargar PNG</button>
                     <button class="main-btn" style="background:#555;" onclick="document.getElementById('waCardPreviewWrap').style.display='none'">Cerrar</button>
                 </div>
             </div>
@@ -228,7 +235,7 @@ const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON
 
 let participants = [], realStandings = { v1: "", v2: "" }, matches = [], adminPinHash = "";
 const wantsAdminParam = new URLSearchParams(location.search).get('admin') === '1';
-let isAdminMode = false, secretTapCount = 0, secretTapTimer = null, pinFailCount = 0, pinLockUntil = 0, pinMode = 'verify', lastWaCaptureJson = null;
+let isAdminMode = false, secretTapCount = 0, secretTapTimer = null, pinFailCount = 0, pinLockUntil = 0, pinMode = 'verify';
 
 const cleanSpaces = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 const capText = (val, upper = false) => { const s = cleanSpaces(val).slice(0, MAX_TEXT); return upper ? s.toUpperCase() : s; };
@@ -443,13 +450,6 @@ function exportJsonBackup() {
     setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-function downloadWaCaptureJson() {
-    if (!isAdminMode || !lastWaCaptureJson) return;
-    const blob = new Blob([JSON.stringify(lastWaCaptureJson, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob), a = document.createElement('a');
-    a.href = url; a.download = `captura-${lastWaCaptureJson.view}-${Date.now()}.json`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
 
 function importJsonBackup(event) {
     if (!isAdminMode) return;
@@ -527,7 +527,7 @@ function renderWaCard(mode) {
     let ranked = [];
     let meta = {};
     let rightTextFn = () => '';
-    let rightFont = 'bold 26px sans-serif';
+    let rightFont = 'bold 38px sans-serif';
     let rightColor = '#8B0000';
 
     if (mode === 'match') {
@@ -537,21 +537,21 @@ function renderWaCard(mode) {
         }).sort((a, b) => (b._info.pts - a._info.pts) || (b.totalGeneral - a.totalGeneral) || cmpName(a, b)).slice(0, topLimit);
         meta = { sub: `Partido: ${tag} ${match.localAbbr}-${match.visAbbr} (${res}) · Top ${topLimit}`, title: `1. Vista Partido (${tag})` };
         rightTextFn = p => `${p._info.text}  (+${p._info.pts}p)`;
-        rightFont = 'bold 26px monospace';
-        rightColor = '#333';
+        rightFont = 'bold 40px monospace';
+        rightColor = '#222';
     } else if (mode === 'v1') {
         ranked = [...evalAll].sort(cmpStanding('totalV1', 'exactV1')).slice(0, topLimit);
         meta = { sub: `Clasificación 1ª Vuelta · Top ${topLimit}`, title: `2. Clasificación 1ª Vuelta (Top ${topLimit})` };
-        rightTextFn = p => `${p.totalV1} pts · ${p.exactV1} plenos`;
+        rightTextFn = p => `${p.totalV1} pts · ${p.exactV1} pl.`;
     } else if (mode === 'v2') {
         ranked = [...evalAll].sort(cmpStanding('totalV2', 'exactV2')).slice(0, topLimit);
         meta = { sub: `Clasificación 2ª Vuelta · Top ${topLimit}`, title: `3. Clasificación 2ª Vuelta (Top ${topLimit})` };
-        rightTextFn = p => `${p.totalV2} pts · ${p.exactV2} plenos`;
+        rightTextFn = p => `${p.totalV2} pts · ${p.exactV2} pl.`;
     } else if (mode === 'mixed_all') {
         ranked = [...evalAll].sort(cmpGeneral).slice(0, topLimit);
-        meta = { sub: `Mixta: 1ª Vta · 2ª Vta · Total General · Top ${topLimit}`, title: `4. Vista Mixta General (Top ${topLimit})` };
-        rightTextFn = p => `1ªV: ${p.totalV1}  |  2ªV: ${p.totalV2}  |  TOT: ${p.totalGeneral}`;
-        rightFont = 'bold 24px monospace';
+        meta = { sub: `Mixta: 1ª Vta · 2ª Vta · Total · Top ${topLimit}`, title: `4. Vista Mixta General (Top ${topLimit})` };
+        rightTextFn = p => `1ª:${p.totalV1} | 2ª:${p.totalV2} | TOT:${p.totalGeneral}`;
+        rightFont = 'bold 34px monospace';
     } else if (mode === 'jornada') {
         const halfScoreKey = half === 2 ? 'totalV2' : 'totalV1';
         const halfExactKey = half === 2 ? 'exactV2' : 'exactV1';
@@ -559,50 +559,31 @@ function renderWaCard(mode) {
             const info = getMatchPredInfo(participants.find(x => x.name === p.name), match);
             return { ...p, _info: info };
         }).sort(cmpStanding(halfScoreKey, halfExactKey)).slice(0, topLimit);
-        meta = { sub: `Jornada ${tag}: ${match.localAbbr}-${match.visAbbr} (${res}) + Clasif. ${half}ª Vuelta · Top ${topLimit}`, title: `5. Vista Jornada (${tag} + ${half}ª Vuelta)` };
-        rightTextFn = p => `${p._info.text} (+${p._info.pts}p) · ${half}ªV: ${p[halfScoreKey]} pts`;
-        rightFont = 'bold 24px monospace';
-        rightColor = '#333';
+        meta = { sub: `Jornada ${tag}: ${match.localAbbr}-${match.visAbbr} (${res}) + ${half}ª Vta · Top ${topLimit}`, title: `5. Vista Jornada (${tag} + ${half}ª Vuelta)` };
+        rightTextFn = p => `${p._info.text} (+${p._info.pts}p) · ${p[halfScoreKey]}p`;
+        rightFont = 'bold 34px monospace';
+        rightColor = '#222';
     }
 
-    const canvas = document.getElementById('waCanvas'), ctx = canvas.getContext('2d'), W = canvas.width, rowH = 84;
-    canvas.height = Math.max(520, 235 + ranked.length * rowH + 85);
+    const canvas = document.getElementById('waCanvas'), ctx = canvas.getContext('2d'), W = canvas.width, rowH = 104;
+    canvas.height = Math.max(580, 265 + ranked.length * rowH + 90);
     ctx.fillStyle = '#f4f6f9'; ctx.fillRect(0, 0, W, canvas.height);
-    ctx.fillStyle = '#8B0000'; ctx.fillRect(0, 0, W, 175);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 46px sans-serif'; ctx.fillText('PORRA (26-27) · DGN', 48, 78);
-    ctx.font = '26px sans-serif'; ctx.fillStyle = '#ffe6e6'; ctx.fillText(meta.sub, 48, 130);
+    ctx.fillStyle = '#8B0000'; ctx.fillRect(0, 0, W, 195);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 54px sans-serif'; ctx.fillText('PORRA (26-27) · DGN', 44, 86);
+    ctx.font = '32px sans-serif'; ctx.fillStyle = '#ffe6e6'; ctx.fillText(meta.sub, 44, 146);
 
-    let y = 235;
+    let y = 272;
     ranked.forEach((p, i) => {
-        ctx.fillStyle = i % 2 === 0 ? '#fff' : '#fdf3f3'; ctx.fillRect(48, y - 46, W - 96, 74);
-        ctx.fillStyle = i < 3 ? '#8B0000' : '#444'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(`${i + 1}º`, 68, y);
-        ctx.fillStyle = '#111'; ctx.fillText(p.name, 145, y);
+        ctx.fillStyle = i % 2 === 0 ? '#fff' : '#fdf3f3'; ctx.fillRect(36, y - 58, W - 72, 92);
+        ctx.fillStyle = i < 3 ? '#8B0000' : '#444'; ctx.font = 'bold 40px sans-serif'; ctx.fillText(`${i + 1}º`, 54, y);
+        ctx.fillStyle = '#111'; ctx.font = 'bold 38px sans-serif'; ctx.fillText(p.name, 138, y);
         ctx.textAlign = 'right';
         ctx.fillStyle = rightColor;
         ctx.font = rightFont;
-        ctx.fillText(rightTextFn(p), W - 68, y);
+        ctx.fillText(rightTextFn(p), W - 54, y);
         ctx.textAlign = 'left'; y += rowH;
     });
-    ctx.fillStyle = '#666'; ctx.font = '24px sans-serif'; ctx.fillText('porra.fernandez.click · Desempate: plenos (6p)', 48, canvas.height - 34);
-    lastWaCaptureJson = {
-        view: mode,
-        title: meta.title,
-        subtitle: meta.sub,
-        topLimit,
-        match: { id: match?.id, tag, local: match?.localAbbr, visitor: match?.visAbbr, result: res, half },
-        generatedAt: new Date().toISOString(),
-        rows: ranked.map((p, i) => ({
-            pos: i + 1,
-            name: p.name,
-            totalV1: p.totalV1,
-            totalV2: p.totalV2,
-            totalGeneral: p.totalGeneral,
-            exactV1: p.exactV1,
-            exactV2: p.exactV2,
-            totalExact: p.totalExact,
-            summary: rightTextFn(p)
-        }))
-    };
+    ctx.fillStyle = '#555'; ctx.font = '28px sans-serif'; ctx.fillText('porra.fernandez.click · Desempate: plenos (6p)', 44, canvas.height - 36);
     document.getElementById('waCardTitle').innerText = meta.title;
     document.getElementById('waCardPreviewWrap').style.display = 'block';
 }
